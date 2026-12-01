@@ -1,0 +1,37 @@
+fpl/lineup.py
+  s_bf8ac9746fe1a2::t_80473c3d41c7c8 1-13,15-69,79-85,115-132
+  s_bf8ac9746fe1a2::t_0de18f4f9c07eb 14,70-78,86-114
+tests/test_lineup.py
+  s_bf8ac9746fe1a2::t_4d114ee286fae8 29
+  s_bf8ac9746fe1a2::t_9844d14a7cf8c4 1-28,30-72
+streamlit_app.py
+  s_bf8ac9746fe1a2::t_9072da71a11565 10-11
+app_pages/transfers.py
+  s_bf8ac9746fe1a2::t_31454491366082 42
+fpl/ui.py
+  s_bf8ac9746fe1a2::t_31454491366082 14-15,99-104,106,108,164-167,169-192
+app_pages/deze_gameweek.py
+  s_bf8ac9746fe1a2::t_2baf503ed8e155 1-25,27-124,129-134
+  s_bf8ac9746fe1a2::t_12d936e5be358c 26,125-128
+PLAN.md
+  s_bf8ac9746fe1a2::t_e9f7deeca4cf5b 155-162,164,207-208,215
+  s_bf8ac9746fe1a2::t_1ae4f3068648ed 163
+fpl/model.py
+  s_bf8ac9746fe1a2::t_c57178ea2ae45f 192-199,203-204,207,231-233,235-236,245-254,318-319,321,324-332,338-342
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "61305482536378b287e075026c3adb8582dc995c",
+  "prompts": {},
+  "sessions": {
+    "s_bf8ac9746fe1a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b6d344ea-eee7-47f0-b709-1f25e65eed37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Pepijn Kotte <pepijn.kotte@outlook.com>"
+    }
+  }
+}
