@@ -8,7 +8,9 @@ import streamlit as st
 
 from fpl import api
 from fpl.config import DATA_DIR
-from fpl.fixtures import current_event_id, next_event_id
+from fpl.api import FplUnavailable
+from fpl.fixtures import current_event_id, next_event_id, upcoming_events
+from fpl.model import expected_points
 from fpl.players import players_frame
 from fpl.store import Cached, Store
 
@@ -53,7 +55,30 @@ def load_general() -> tuple[Cached, Cached]:
     fix = store().fetch("fixtures", api.fixtures, GENERAL_MAX_AGE, force())
     _warn_if_stale(boot)
     st.session_state["general"] = (boot, fix)
+    st.session_state["lives"] = load_lives(boot.data)
     return boot, fix
+
+
+def load_lives(bootstrap: dict) -> tuple[dict[int, dict], tuple]:
+    """Live data of every finished gameweek, as input for the points model.
+
+    Once FPL has checked a gameweek (data_checked) it does not change any more,
+    so it is fetched once and kept.
+    """
+    lives, version = {}, []
+    finished = [e for e in bootstrap["events"] if e["finished"]]
+    with st.spinner("Gameweekdata ophalen voor het puntenmodel..."):
+        for event in finished:
+            gw, checked = event["id"], event["data_checked"]
+            max_age = float("inf") if checked else HOUR
+            try:
+                cached = store().fetch(f"live:{gw}", lambda gw=gw: api.event_live(gw), max_age, force() and not checked)
+            except FplUnavailable:
+                st.warning(f"De data van GW{gw} is nu niet op te halen. Het puntenmodel rekent zonder deze gameweek.")
+                continue
+            lives[gw] = cached.data
+            version.append((gw, cached.fetched_at))
+    return lives, tuple(version)
 
 
 def general() -> tuple[Cached, Cached]:
@@ -67,10 +92,15 @@ def load_team(key: str, fetcher) -> dict | list:
     return cached.data
 
 
-@st.cache_data(show_spinner=False)
-def players(_bootstrap: dict, _fixtures: list, version: float, horizon: int = 5) -> pd.DataFrame:
-    """Cached per version (the fetch time), so the frame is only rebuilt after new data."""
-    return players_frame(_bootstrap, _fixtures, horizon)
+@st.cache_data(show_spinner="Verwachte punten berekenen...")
+def players(_bootstrap: dict, _fixtures: list, _lives: dict, version: tuple, horizon: int = 5) -> pd.DataFrame:
+    """Players with stats, fixtures and xP. Cached per version (the fetch times), so it is only rebuilt after new data."""
+    frame = players_frame(_bootstrap, _fixtures, horizon)
+    xp = expected_points(_bootstrap, _fixtures, _lives, upcoming_events(_bootstrap, horizon))
+    frame = frame.merge(xp, left_on="id", right_on="player_id", how="left").drop(columns="player_id")
+    xp_columns = [c for c in xp.columns if c.startswith("xp_")]
+    frame[xp_columns] = frame[xp_columns].fillna(0.0)
+    return frame.sort_values("xp_total", ascending=False).reset_index(drop=True)
 
 
 def format_time(timestamp: float) -> str:
@@ -117,13 +147,27 @@ def fdr_style(difficulty: pd.DataFrame):
 
 
 def players_for(boot: Cached, fix: Cached, horizon: int = 5) -> pd.DataFrame:
-    return players(boot.data, fix.data, (boot.fetched_at, fix.fetched_at), horizon)
+    lives, lives_version = st.session_state["lives"]
+    return players(boot.data, fix.data, lives, (boot.fetched_at, fix.fetched_at, lives_version), horizon)
 
 
-def player_columns(horizon: int = 5) -> dict:
+def player_columns(horizon: int = 5, next_gw: int | None = None) -> dict:
     """Dutch labels and formats for the player columns, shared by all pages."""
     cc = st.column_config
+    per_gw = {
+        f"xp_{gw}": cc.NumberColumn(f"GW{gw}", format="%.1f")
+        for gw in range(next_gw, next_gw + horizon)
+    } if next_gw else {}
     return {
+        "xp_next": cc.NumberColumn(
+            f"xP GW{next_gw}" if next_gw else "xP", format="%.1f",
+            help="Verwachte punten volgende gameweek volgens ons puntenmodel",
+        ),
+        "xp_total": cc.NumberColumn(
+            f"xP {horizon} GW", format="%.1f",
+            help=f"Verwachte punten in de komende {horizon} gameweeks volgens ons puntenmodel",
+        ),
+        **per_gw,
         "role": cc.TextColumn("", width="small"),
         "name": cc.TextColumn("Speler", pinned=True),
         "team": cc.TextColumn("Team", width="small"),

@@ -66,3 +66,7 @@ def entry_transfers(team_id: int, client: httpx.Client | None = None) -> list[di
 
 def entry_picks(team_id: int, event: int, client: httpx.Client | None = None) -> dict:
     return _get(f"/entry/{team_id}/event/{event}/picks/", client)
+
+
+def event_live(event: int, client: httpx.Client | None = None) -> dict:
+    return _get(f"/event/{event}/live/", client)

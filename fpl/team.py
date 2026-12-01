@@ -132,4 +132,5 @@ def replacement_candidates(players: pd.DataFrame, squad: pd.DataFrame, out_id: i
         & (~players["id"].isin(squad["id"]))
         & (~players["team_id"].isin(full_clubs))
     ]
-    return candidates.sort_values(["ep_next", "form"], ascending=False)
+    order = ["xp_total", "form"] if "xp_total" in candidates else ["ep_next", "form"]
+    return candidates.sort_values(order, ascending=False)

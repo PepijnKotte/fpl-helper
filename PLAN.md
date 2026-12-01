@@ -109,6 +109,23 @@ Voordat we op het model gaan bouwen, testen we het op vorige seizoenen. We verge
 
 Deze fase is af als het model over een heel vorig seizoen beter voorspelt dan alleen de gemiddelde punten van een speler. De spelerstabel krijgt dan een kolom met de verwachte punten voor de komende gameweeks.
 
+**Resultaat.** Het model is getest op het hele seizoen 2025/26, van GW5 tot en met GW38. Voor elke gameweek kreeg het model alleen de gameweeks daarvoor te zien, zoals tijdens het seizoen zelf. De voorspelling is vergeleken met de werkelijke punten en met de baseline (de gemiddelde punten per wedstrijd van een speler tot dan toe).
+
+De tabel hieronder laat de uitkomst zien. Bij MAE en RMSE is lager beter, bij Spearman en Top 20 is hoger beter. Top 20 is het gemiddelde aantal werkelijke punten van de twintig spelers met de hoogste voorspelling per gameweek.
+
+| Vooruit | Methode | MAE | RMSE | Spearman | Top 20 |
+|---|---|---|---|---|---|
+| 1 gameweek | Model | 0,965 | 1,945 | 0,749 | 4,48 |
+| 1 gameweek | Baseline | 1,056 | 2,043 | 0,690 | 4,21 |
+| 3 gameweeks | Model | 1,046 | 2,048 | 0,684 | 4,31 |
+| 3 gameweeks | Baseline | 1,092 | 2,098 | 0,662 | 3,94 |
+
+Het model scoort op alle vier de maten beter dan de baseline, ook drie gameweeks vooruit. Daarmee is fase 2 af. Gemiddeld klopt het model precies: 1,156 punten voorspeld tegenover 1,156 werkelijk. Wel zit het model bij spelers met een voorspelling boven de vier punten gemiddeld 0,3 tot 0,8 punten te hoog.
+
+De spelerstabel en Mijn team hebben nu een kolom met de verwachte punten voor de volgende gameweek en een kolom voor de komende vijf gameweeks. De spelerstabel staat standaard op die laatste kolom gesorteerd. De vervangers bij Mijn team staan daar ook op gesorteerd.
+
+Je draait de test opnieuw met `uv run python -m fpl.backtest --season 2025-26`. Met `--ahead 3` test je drie gameweeks vooruit.
+
 ### Fase 3: Transferadvies
 
 Het transferadvies zoekt de beste transfers voor je huidige team. Het kijkt drie tot vijf gameweeks vooruit, zodat een speler met goede fixtures meer waard is dan alleen zijn volgende wedstrijd. Het advies houdt rekening met je budget, je vrije transfers, de verkoopprijs van je spelers en de regel van maximaal drie spelers per club.
@@ -159,9 +176,14 @@ De tabel hieronder laat zien welke keuzes er al gemaakt zijn en door wie.
 | Data na zes uur opnieuw ophalen, teamdata na een uur | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Een keer per dag: prijzen en blessurenieuws veranderen op de dag van de deadline |
 | Vrije transfers schatten uit de transfers per gameweek | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Inloggen bij FPL: dan staat het exacte aantal in de data, maar dan moet de tool je wachtwoord bewaren |
 | Pagina's in app_pages/ met st.navigation | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 en de documentatie van Streamlit | De oude map pages/: Streamlit raadt st.navigation aan omdat je dan de volgorde en de namen van de pagina's zelf bepaalt |
+| Teamsterkte uit xG van dit seizoen, gecorrigeerd voor tegenstander en thuis of uit | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | De FDR of de sterkte-cijfers van FPL: die zijn grof (vijf niveaus) en FPL past ze zelden aan |
+| Recente wedstrijden tellen zwaarder: na acht gameweeks telt een wedstrijd half | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Alle wedstrijden even zwaar: dan reageert het model te traag op een nieuwe trainer of een andere rol |
+| Model getest op 2025/26, niet op oudere seizoenen | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Ook 2024/25: toen bestonden de punten voor defensieve acties nog niet, dus dat seizoen zegt minder over de huidige regels |
+| Blessurenieuws telt mee via de kans op spelen en de terugkeerdatum uit het nieuws | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Alleen de kans voor de volgende gameweek: dan krijgt een speler die drie weken weg is na een week weer volle punten |
 
 ## 6. Open punten
 
 - Pepijn zoekt zijn team-ID en het league-ID van zijn mini-league op.
-- We controleren de spelregels en de chips van het huidige seizoen voordat fase 2 begint.
+- Het model zit bij spelers met een hoge voorspelling iets te hoog. Als dat bij het transferadvies in fase 3 tot verkeerde keuzes leidt, passen we de voorspelling aan voor die spelers.
+- In de test scoort de xP van FPL zelf veel lager dan het model. Het is niet zeker dat de xP-kolom in de data van vaastav de voorspelling van voor de deadline is. Die vergelijking telt daarom niet mee als bewijs.
 - Na fase 4 kiezen we waar de tool online komt, zodat Pepijn hem op zijn telefoon kan openen zonder dat zijn laptop aan staat. Streamlit Community Cloud is gratis en een eerste optie.

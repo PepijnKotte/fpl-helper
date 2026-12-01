@@ -3,6 +3,7 @@ import unicodedata
 import streamlit as st
 
 from fpl import ui
+from fpl.fixtures import next_event_id
 
 
 def _plain(text: str) -> str:
@@ -38,15 +39,18 @@ if search:
     needle = _plain(search)
     view = view[view["full_name"].map(_plain).str.contains(needle) | view["name"].map(_plain).str.contains(needle)]
 
-st.caption(f"{len(view)} spelers. Klik op een kolomkop om te sorteren.")
+st.caption(
+    f"{len(view)} spelers, gesorteerd op verwachte punten (xP) in de komende vijf gameweeks. "
+    "Klik op een kolomkop om anders te sorteren."
+)
 st.dataframe(
     view,
     column_order=[
-        "name", "team", "position", "price", "total_points", "form", "ep_next", "minutes",
+        "name", "team", "position", "price", "xp_next", "xp_total", "total_points", "form", "ep_next", "minutes",
         "xg", "xa", "xgi", "xgi90", "defcon90", "points_per_m", "selected",
         "next_fixtures", "fdr_avg", "n_fixtures", "status", "news",
     ],
-    column_config=ui.player_columns(),
+    column_config=ui.player_columns(next_gw=next_event_id(boot.data)),
     hide_index=True,
     width="stretch",
     height=600,

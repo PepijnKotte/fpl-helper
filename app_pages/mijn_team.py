@@ -92,17 +92,17 @@ st.caption(
 )
 
 squad_columns = [
-    "role", "name", "position", "team", "price", "purchase_price", "sell_price", "total_points",
-    "form", "ep_next", "xgi90", "next_fixtures", "fdr_avg", "status", "news",
+    "role", "name", "position", "team", "xp_next", "xp_total", "price", "purchase_price", "sell_price",
+    "total_points", "form", "xgi90", "next_fixtures", "status", "news",
 ]
 st.markdown("#### Basis")
 st.dataframe(
-    squad[~squad["bench"]], column_order=squad_columns, column_config=ui.player_columns(),
+    squad[~squad["bench"]], column_order=squad_columns, column_config=ui.player_columns(next_gw=upcoming),
     hide_index=True, width="stretch",
 )
 st.markdown("#### Bank")
 st.dataframe(
-    squad[squad["bench"]], column_order=squad_columns, column_config=ui.player_columns(),
+    squad[squad["bench"]], column_order=squad_columns, column_config=ui.player_columns(next_gw=upcoming),
     hide_index=True, width="stretch",
 )
 
@@ -130,10 +130,10 @@ if only_available:
 st.dataframe(
     candidates.head(25),
     column_order=[
-        "name", "team", "price", "total_points", "form", "ep_next", "minutes", "xgi90",
+        "name", "team", "price", "xp_next", "xp_total", "total_points", "form", "minutes", "xgi90",
         "defcon90", "points_per_m", "selected", "next_fixtures", "fdr_avg", "news",
     ],
-    column_config=ui.player_columns(),
+    column_config=ui.player_columns(next_gw=upcoming),
     hide_index=True,
     width="stretch",
 )

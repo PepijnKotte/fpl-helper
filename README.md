@@ -36,3 +36,11 @@ Vul je team-ID en het league-ID van je mini-league in `config.toml` in. Daar sta
 ```
 uv run pytest
 ```
+
+## Puntenmodel testen
+
+```
+uv run python -m fpl.backtest --season 2025-26
+```
+
+Dit test het puntenmodel op een eerder seizoen. Met `--ahead 3` voorspelt het model drie gameweeks vooruit. Zie fase 2 in [PLAN.md](PLAN.md) voor de uitleg en de resultaten.
