@@ -10,6 +10,7 @@ page = st.navigation(
         st.Page("app_pages/spelers.py", title="Spelers", icon=":material/groups:", default=True),
         st.Page("app_pages/fixtures.py", title="Fixtures", icon=":material/calendar_month:"),
         st.Page("app_pages/mijn_team.py", title="Mijn team", icon=":material/shield:"),
+        st.Page("app_pages/transfers.py", title="Transfers", icon=":material/swap_horiz:"),
     ]
 )
 

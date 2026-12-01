@@ -134,3 +134,32 @@ def replacement_candidates(players: pd.DataFrame, squad: pd.DataFrame, out_id: i
     ]
     order = ["xp_total", "form"] if "xp_total" in candidates else ["ep_next", "form"]
     return candidates.sort_values(order, ascending=False)
+
+
+@dataclass(frozen=True)
+class MyTeam:
+    entry: dict
+    history: dict
+    squad: pd.DataFrame
+    bank: int  # tenths
+    free_transfers: int
+    current: int
+    freehit_played: bool
+
+
+def build_my_team(entry: dict, history: dict, transfers: list[dict], picks: dict, base: dict,
+                  players: pd.DataFrame, current: int) -> MyTeam:
+    """Combine the raw FPL responses into one object. base are the picks the squad goes back to."""
+    freehit_events = {c["event"] for c in history["chips"] if c["name"] == "freehit"}
+    squad_ids = [p["element"] for p in base["picks"]]
+    start_prices = players.set_index("id").eval("now_cost - cost_change_start").to_dict()
+    purchase = purchase_prices(squad_ids, transfers, freehit_events, start_prices)
+    return MyTeam(
+        entry=entry,
+        history=history,
+        squad=squad_frame(base["picks"], players, purchase),
+        bank=base["entry_history"]["bank"],
+        free_transfers=free_transfers(history["current"], history["chips"]),
+        current=current,
+        freehit_played=picks.get("active_chip") == "freehit",
+    )

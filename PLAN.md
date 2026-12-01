@@ -134,6 +134,16 @@ De pagina laat drie opties zien: een transfer, twee transfers en een extra trans
 
 Deze fase is af als Pepijn voor de volgende gameweek een transferadvies krijgt met de verwachte winst in punten.
 
+**Resultaat.** De pagina Transfers geeft nu een advies voor de volgende gameweek. Om de beste transfers te vinden is er gekozen voor een optimalisatie met PuLP. Die kiest uit je huidige selectie en de dertig beste andere spelers per positie de beste vijftien spelers die je met precies een, twee of drie transfers kunt bereiken. Per gameweek kiest hij ook de beste elf en de captain, omdat alleen die punten scoren.
+
+Eerst rekent de tool voor elk aantal transfers de verwachte punten uit. Daarna trekt hij de hit eraf. Dan telt hij mee wat je volgende week aan vrije transfers verliest. Een bewaarde transfer is 1,5 punt waard. Als laatste kiest hij de optie met de hoogste score. Als geen transfer genoeg oplevert, is het advies om de transfer te bewaren.
+
+Onder het advies staan alle opties, de verwachte punten per gameweek van de spelers die erin en eruit gaan, en vijf andere transfers om zelf uit te kiezen. Je kunt spelers vastzetten (niet verkopen) en uitsluiten (niet kopen). Ook kun je het aantal vrije transfers aanpassen als de schatting niet klopt.
+
+Het advies is getest met het team dat op 1 december 2026 eerste stond in de algemene ranglijst. Het advies was Calafiori naar Hill en Rayan naar Tavernier, voor 10,9 punten extra over GW14 tot en met GW18. De berekening duurde 2,5 seconden. Daarmee is fase 3 af.
+
+Een belangrijk aandachtspunt is dat het advies uitgaat van transfers die je nu doet en daarna laat staan. Transfers in latere gameweeks plant de tool niet.
+
 ### Fase 4: Captain en opstelling
 
 Deze fase kiest de beste elf spelers, de bankvolgorde en de captain en vice-captain. Bij de captain staan de verwachte punten en de kans op een hoge score, zodat Pepijn ziet hoe veilig een keuze is.
@@ -180,6 +190,10 @@ De tabel hieronder laat zien welke keuzes er al gemaakt zijn en door wie.
 | Recente wedstrijden tellen zwaarder: na acht gameweeks telt een wedstrijd half | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Alle wedstrijden even zwaar: dan reageert het model te traag op een nieuwe trainer of een andere rol |
 | Model getest op 2025/26, niet op oudere seizoenen | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Ook 2024/25: toen bestonden de punten voor defensieve acties nog niet, dus dat seizoen zegt minder over de huidige regels |
 | Blessurenieuws telt mee via de kans op spelen en de terugkeerdatum uit het nieuws | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Alleen de kans voor de volgende gameweek: dan krijgt een speler die drie weken weg is na een week weer volle punten |
+| Transferadvies met een optimalisatie (PuLP met CBC) over selectie, opstelling en captain | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Elke transfer los doorrekenen: bij twee of drie transfers zijn er te veel combinaties |
+| Een bewaarde vrije transfer is 1,5 punt waard | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Geen waarde voor bewaren: dan raadt de tool elke week een transfer aan, ook als die bijna niets oplevert |
+| Transfers nu doen en vasthouden, geen planning van latere transfers | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Meerdere weken vooruit plannen: kost meer rekentijd en hoort meer bij de chips in fase 6 |
+| Team-ID in de zijbalk, gedeeld door Mijn team en Transfers | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Een invulveld per pagina: dan moet je het ID op elke pagina opnieuw invullen |
 
 ## 6. Open punten
 

@@ -8,11 +8,13 @@ import streamlit as st
 
 from fpl import api
 from fpl.config import DATA_DIR
-from fpl.api import FplUnavailable
+from fpl.api import FplNotFound, FplUnavailable
+from fpl.config import load_config
 from fpl.fixtures import current_event_id, next_event_id, upcoming_events
 from fpl.model import expected_points
 from fpl.players import players_frame
 from fpl.store import Cached, Store
+from fpl.team import MyTeam, build_my_team
 
 TZ = ZoneInfo("Europe/Amsterdam")
 HOUR = 60 * 60
@@ -124,6 +126,12 @@ def sidebar(boot: Cached) -> None:
         if upcoming:
             st.caption(f"Deadline GW{upcoming}: {format_deadline(bootstrap, upcoming)}")
         st.caption(f"Data van {format_time(boot.fetched_at)}")
+        if "team_id" not in st.session_state:
+            st.session_state["team_id"] = load_config().team_id
+        st.number_input(
+            "Team-ID", min_value=0, step=1, key="team_id",
+            help="Staat in de URL als je op de FPL-site naar Points gaat. Zet hem in config.toml om hem te onthouden.",
+        )
         if st.button("Data verversen", icon=":material/refresh:", width="stretch"):
             st.session_state["force_refresh"] = True
             st.cache_data.clear()
@@ -192,3 +200,35 @@ def player_columns(horizon: int = 5, next_gw: int | None = None) -> dict:
         "status": cc.TextColumn("Status"),
         "news": cc.TextColumn("Nieuws", width="large"),
     }
+
+
+def require_team(bootstrap: dict, players: pd.DataFrame) -> MyTeam:
+    """Load the team from the team-ID in the sidebar, or stop the page with an explanation."""
+    team_id = st.session_state.get("team_id") or 0
+    if not team_id:
+        st.info(
+            "Vul je team-ID in de zijbalk in. Je vindt het in de URL als je op de FPL-site naar Points gaat: "
+            "fantasy.premierleague.com/entry/**team-ID**/event/... "
+            "Zet het in config.toml, dan hoef je het niet steeds in te vullen."
+        )
+        st.stop()
+    current = current_event_id(bootstrap)
+    if current is None:
+        st.info("Het seizoen is nog niet begonnen. Je team is zichtbaar na de deadline van GW1.")
+        st.stop()
+    try:
+        entry = load_team(f"entry:{team_id}", lambda: api.entry(team_id))
+        history = load_team(f"history:{team_id}", lambda: api.entry_history(team_id))
+        transfers = load_team(f"transfers:{team_id}", lambda: api.entry_transfers(team_id))
+        picks = load_team(f"picks:{team_id}:{current}", lambda: api.entry_picks(team_id, current))
+        base = picks
+        # After a Free Hit the squad goes back to the squad of the gameweek before.
+        if picks.get("active_chip") == "freehit" and current > 1:
+            base = load_team(f"picks:{team_id}:{current - 1}", lambda: api.entry_picks(team_id, current - 1))
+    except FplNotFound:
+        st.error(f"Er is geen team gevonden met ID {team_id}.")
+        st.stop()
+    except FplUnavailable as exc:
+        st.error(f"FPL is niet bereikbaar en er is nog geen opgeslagen data van dit team. ({exc})")
+        st.stop()
+    return build_my_team(entry, history, transfers, picks, base, players, current)
