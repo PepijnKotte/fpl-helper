@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Opgehaalde data en cache
+data/
+
+# Lokale Streamlit-geheimen
+.streamlit/secrets.toml
+
+# Editor en OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

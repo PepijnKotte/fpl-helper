@@ -1,0 +1,3 @@
+# Regeleinden gelijk houden tussen macOS en Windows
+* text=auto eol=lf
+*.bat text eol=crlf

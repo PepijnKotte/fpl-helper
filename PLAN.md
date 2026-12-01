@@ -1,0 +1,160 @@
+# Plan FPL-helper
+
+In dit plan staat wat de FPL-helper moet kunnen en in welke volgorde we hem bouwen. Eerst staat het doel. Daarna komen de databronnen, de techniek en de fases. Als laatste staan de keuzes die al gemaakt zijn en de punten die nog open staan.
+
+## 1. Doel
+
+Pepijn speelt Fantasy Premier League (FPL) vooral om te winnen in zijn mini-league. Elke gameweek moet hij kiezen welke transfer hij doet, wie zijn captain wordt en wie er op de bank zit. Op dit moment zoekt hij die informatie bij elkaar op de FPL-site en op losse websites.
+
+De FPL-helper haalt elke dag de data uit FPL op en rekent per speler de verwachte punten uit. Die vergelijkt hij met het team van Pepijn en met de teams van zijn rivalen in de mini-league. Zo staat het advies voor een gameweek op een plek.
+
+De tool is alleen voor eigen gebruik. Pepijn gebruikt hem vooral op zijn laptop. Op zijn telefoon wil hij snel het advies voor de gameweek kunnen bekijken.
+
+## 2. Databronnen
+
+FPL heeft een openbare API zonder login. Die is niet officieel gedocumenteerd, maar wordt al jaren door veel tools gebruikt. Dat betekent dat FPL hem zonder aankondiging kan aanpassen. Om daar snel op te kunnen reageren staat alle code die de API aanroept in een bestand.
+
+De tabel hieronder laat zien welke endpoints de tool gebruikt en waarvoor.
+
+| Endpoint | Wat erin staat | Nodig voor |
+|---|---|---|
+| `/api/bootstrap-static/` | Alle spelers, teams, prijzen, vorm, xG, xA, ICT en gameweeks | Spelersoverzicht, puntenmodel |
+| `/api/fixtures/` | Alle wedstrijden met de moeilijkheidsgraad (FDR) | Fixture-tabel, puntenmodel |
+| `/api/element-summary/{speler_id}/` | Historie en komende wedstrijden per speler | Puntenmodel |
+| `/api/entry/{team_id}/` | Team, budget, bank en gebruikte chips | Eigen team, rivalen |
+| `/api/entry/{team_id}/history/` | Punten en chips per gameweek | Mini-league |
+| `/api/entry/{team_id}/transfers/` | Alle transfers van een team | Mini-league |
+| `/api/entry/{team_id}/event/{gw}/picks/` | Opstelling en captain in een gameweek | Eigen team, rivalen |
+| `/api/leagues-classic/{league_id}/standings/` | Stand en team-ID's van een mini-league | Mini-league |
+| `/api/event/{gw}/live/` | Live punten tijdens een gameweek | Live stand |
+
+Het team-ID staat in de URL als je op de FPL-site naar "Points" gaat. Het league-ID staat in de URL van de mini-league onder "Leagues".
+
+Om het puntenmodel te testen gebruikt de tool de historische data uit de GitHub-repository `vaastav/Fantasy-Premier-League`. Daar staan alle vorige seizoenen per gameweek in.
+
+Een belangrijk aandachtspunt is dat de spelregels per seizoen veranderen. In 2025/26 kwamen er punten voor defensieve acties bij en kreeg je elke chip twee keer, een keer per seizoenshelft. Voordat we aan het puntenmodel beginnen, controleren we de regels van het huidige seizoen op de FPL-site.
+
+## 3. Techniek
+
+Om zo snel mogelijk iets bruikbaars te hebben is er gekozen voor Python met Streamlit. Claude schrijft het grootste deel van de code en Python is daar de eenvoudigste taal voor. Het model, de optimalisatie en de interface staan zo in een taal.
+
+De tabel hieronder laat zien welke onderdelen de tool gebruikt.
+
+| Onderdeel | Keuze | Waarvoor |
+|---|---|---|
+| Taal | Python 3.12 | Alles |
+| Projectbeheer | uv | Python-versie en packages installeren |
+| Data ophalen | httpx | Aanroepen van de FPL-API |
+| Data bewerken | pandas | Tabellen, filters, berekeningen |
+| Opslag | SQLite | Cache van de opgehaalde data |
+| Optimalisatie | PuLP | Beste transfers en beste selectie |
+| Interface | Streamlit | Pagina's in de browser, ook op de telefoon |
+| Tests | pytest | Puntenmodel en optimalisatie testen |
+
+De FPL-API laat geen verzoeken toe die rechtstreeks uit de browser komen (CORS). Daarom is er altijd een server nodig. Bij Streamlit zit die er al in.
+
+De tool ververst de data een keer per dag en slaat die op in SQLite. Zo hoeft hij de API niet bij elke klik aan te roepen. Ook zit er een knop in om de data direct te verversen, zodat het advies vlak voor de deadline klopt.
+
+Het team-ID en het league-ID staan in een configuratiebestand. Zo hoeft Pepijn ze niet elke keer in te vullen.
+
+De mapstructuur ziet er zo uit:
+
+```
+fpl-helper/
+├── data/              # SQLite-database en cache
+├── fpl/
+│   ├── api.py         # ophalen uit de FPL-API
+│   ├── store.py       # opslaan en lezen uit SQLite
+│   ├── model.py       # verwachte punten per speler
+│   ├── transfers.py   # transferadvies
+│   ├── lineup.py      # captain en opstelling
+│   ├── league.py      # mini-league en rivalen
+│   └── backtest.py    # model testen op vorige seizoenen
+├── pages/             # Streamlit-pagina's
+├── tests/
+├── app.py             # startpagina
+└── config.toml        # team-ID en league-ID
+```
+
+## 4. Fases
+
+De volgorde van de fases volgt wat Pepijn het eerst wil gebruiken. Dat is het spelersoverzicht, dan het transferadvies en dan de captain. Het transferadvies heeft verwachte punten nodig. Daarom komt het puntenmodel tussen het spelersoverzicht en het transferadvies.
+
+Elke fase levert iets op dat Pepijn direct kan gebruiken. Per fase staat wanneer die af is.
+
+### Fase 1: Spelersoverzicht en eigen team
+
+Eerst zetten we het project op en schrijven we de code die de data ophaalt en opslaat. Daarna komen er drie pagina's.
+
+- **Spelers**: deze pagina toont een tabel met alle spelers. Je filtert op positie, team, prijs en minuten. De kolommen zijn onder andere prijs, punten, vorm, xG, xA en xGI per 90 minuten, punten per miljoen en eigendom.
+- **Fixtures**: deze pagina toont per team de komende vijf gameweeks, gekleurd op moeilijkheid.
+- **Mijn team**: deze pagina toont je huidige selectie met budget, vrije transfers en de fixtures van je spelers.
+
+Deze fase is af als Pepijn zijn eigen team ziet en in de spelerstabel op prijs en positie kan zoeken naar een vervanger.
+
+### Fase 2: Puntenmodel
+
+Het puntenmodel rekent voor elke speler de verwachte punten per gameweek uit. Het eerste model blijft eenvoudig:
+
+1. Eerst schat het model de kans dat een speler start en hoeveel minuten hij speelt. Dat doet het op basis van zijn minuten in de laatste gameweeks en zijn blessurestatus.
+2. Daarna rekent het de verwachte punten uit voor goals, assists, de nul, defensieve acties, speelminuten en bonus. Het gebruikt daarvoor de xG en xA per 90 minuten en de puntentelling van zijn positie.
+3. Dan corrigeert het die punten voor de sterkte van de tegenstander en voor thuis of uit.
+4. Als laatste telt het de punten op voor elke wedstrijd in een gameweek. Zo telt een double gameweek dubbel en een blank gameweek als nul.
+
+Voordat we op het model gaan bouwen, testen we het op vorige seizoenen. We vergelijken de voorspelde punten met de werkelijke punten.
+
+Deze fase is af als het model over een heel vorig seizoen beter voorspelt dan alleen de gemiddelde punten van een speler. De spelerstabel krijgt dan een kolom met de verwachte punten voor de komende gameweeks.
+
+### Fase 3: Transferadvies
+
+Het transferadvies zoekt de beste transfers voor je huidige team. Het kijkt drie tot vijf gameweeks vooruit, zodat een speler met goede fixtures meer waard is dan alleen zijn volgende wedstrijd. Het advies houdt rekening met je budget, je vrije transfers, de verkoopprijs van je spelers en de regel van maximaal drie spelers per club.
+
+De pagina laat drie opties zien: een transfer, twee transfers en een extra transfer met een hit van -4. Bij elke optie staat hoeveel punten hij naar verwachting oplevert. Ook staat erbij of het beter is om de transfer te bewaren.
+
+Deze fase is af als Pepijn voor de volgende gameweek een transferadvies krijgt met de verwachte winst in punten.
+
+### Fase 4: Captain en opstelling
+
+Deze fase kiest de beste elf spelers, de bankvolgorde en de captain en vice-captain. Bij de captain staan de verwachte punten en de kans op een hoge score, zodat Pepijn ziet hoe veilig een keuze is.
+
+Ook komt er een pagina "Deze gameweek" die op een telefoonscherm past. Daarop staan het transferadvies, de captain en de opstelling onder elkaar, zonder brede tabellen.
+
+Deze fase is af als Pepijn op zijn telefoon binnen een minuut ziet wie zijn captain wordt en welke transfer hij doet.
+
+### Fase 5: Mini-league
+
+De tool haalt de stand en de teams van alle rivalen in de mini-league op. Daarmee komen er vier dingen bij:
+
+- **Stand en verschil**: de tool laat de stand zien met het puntenverschil met de nummers boven en onder Pepijn.
+- **Eigendom in de league**: per speler staat hoeveel rivalen hem hebben en hoe vaak hij captain is. Dit houdt in dat je ziet welke spelers in jouw league het meeste uitmaken.
+- **Differentials**: de tool zoekt spelers die Pepijn heeft en zijn rivalen niet, en andersom. Denk aan een speler die bij alle rivalen in het team staat en bij Pepijn niet. Die speler kost Pepijn punten in de league als hij scoort.
+- **Chips van rivalen**: per rivaal staat welke chips hij al gebruikt heeft en welke nog niet.
+
+Het captainadvies uit fase 4 krijgt hier een tweede advies bij, gericht op de league. Als Pepijn voor staat, is een captain die de rivalen ook hebben veilig. Als hij achter staat, kan een andere captain hem punten laten inlopen.
+
+Deze fase is af als Pepijn per gameweek ziet welke spelers hem in zijn mini-league de meeste punten kunnen kosten of opleveren.
+
+### Fase 6: Chips en vooruit plannen
+
+De laatste fase helpt bij de chips. De tool herkent double en blank gameweeks in het programma en laat zien wanneer een bench boost, triple captain of free hit het meeste oplevert. Voor een wildcard of free hit rekent PuLP de beste selectie van vijftien spelers uit binnen het budget.
+
+Deze fase is af als Pepijn voor de rest van het seizoen een voorstel heeft voor wanneer hij welke chip inzet.
+
+## 5. Keuzes
+
+De tabel hieronder laat zien welke keuzes er al gemaakt zijn en door wie.
+
+| Keuze | Wie besliste | Bron | Afgewezen alternatief |
+|---|---|---|---|
+| Python met Streamlit | Pepijn Kotte, op voorstel van Claude | Claude Code-sessie, 1 december 2026 | Laravel met Vue: het puntenmodel en de optimalisatie kosten in PHP meer werk, en Claude schrijft het grootste deel van de code |
+| Volgorde: spelersoverzicht, transferadvies, captain | Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Captain eerst: Pepijn wil eerst zijn transfers kunnen kiezen |
+| Puntenmodel voor het transferadvies | Pepijn Kotte, op voorstel van Claude | Claude Code-sessie, 1 december 2026 | Transferadvies op vorm en fixtures: zonder verwachte punten is een hit van -4 niet af te wegen |
+| Eerst laptop, daarna een pagina voor de telefoon | Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Een aparte app: de Streamlit-pagina werkt al in de browser van de telefoon |
+| Mini-league als eigen fase | Pepijn Kotte, op voorstel van Claude | Claude Code-sessie, 1 december 2026 | Geen mini-league: Pepijn speelt vooral voor zijn mini-league |
+| Private repository PepijnKotte/fpl-helper op GitHub | Pepijn Kotte, op voorstel van Claude | Claude Code-sessie, 1 december 2026 | Publieke repository: niet nodig voor eigen gebruik. Alleen lokaal: de Mac van Zonneplan gaat terug en Pepijn wil verder op zijn Windows-laptop |
+
+## 6. Open punten
+
+- Pepijn zoekt zijn team-ID en het league-ID van zijn mini-league op.
+- We controleren de spelregels en de chips van het huidige seizoen voordat fase 2 begint.
+- Na fase 4 kiezen we waar de tool online komt, zodat Pepijn hem op zijn telefoon kan openen zonder dat zijn laptop aan staat. Streamlit Community Cloud is gratis en een eerste optie.
