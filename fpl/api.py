@@ -70,3 +70,7 @@ def entry_picks(team_id: int, event: int, client: httpx.Client | None = None) ->
 
 def event_live(event: int, client: httpx.Client | None = None) -> dict:
     return _get(f"/event/{event}/live/", client)
+
+
+def league_standings(league_id: int, page: int = 1, client: httpx.Client | None = None) -> dict:
+    return _get(f"/leagues-classic/{league_id}/standings/?page_standings={page}", client)

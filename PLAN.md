@@ -175,6 +175,14 @@ Het captainadvies uit fase 4 krijgt hier een tweede advies bij, gericht op de le
 
 Deze fase is af als Pepijn per gameweek ziet welke spelers hem in zijn mini-league de meeste punten kunnen kosten of opleveren.
 
+**Resultaat.** De pagina Mini-league laat voor de league Keumes (zes teams) de stand zien met het verschil met Pepijn, de bedreigingen, zijn differentials en de chips die elke rivaal nog heeft. Een bedreiging is een speler die rivalen opstellen en Pepijn niet. Hoe hoger zijn verwachte punten en hoe meer rivalen hem hebben, hoe groter het risico.
+
+Voor het captainadvies in de league simuleert de tool 10.000 keer de volgende gameweek voor Pepijn en al zijn rivalen tegelijk. Per kandidaat-captain rekent hij uit op welke positie Pepijn gemiddeld eindigt en hoe groot de kans is dat hij stijgt of daalt. De rivalen houden daarbij het team en de captain van de laatste deadline. Een verschil in verwachte positie kleiner dan 0,03 is toeval in de simulatie. Dan blijft de captain met de meeste verwachte punten het advies.
+
+Het league-advies staat ook op de pagina Deze gameweek. Als de beste captain voor de league een ander is dan de captain met de meeste verwachte punten, krijgt Pepijn daar een melding. Voor GW14 is Tavernier allebei, met een verwachte positie van 3,2. Daarmee is fase 5 af.
+
+Een belangrijk aandachtspunt is dat de simulatie spelers los van elkaar trekt, ook als ze in dezelfde wedstrijd spelen. In werkelijkheid scoren spelers van hetzelfde team vaker samen. Daardoor is de kans dat een rivaal met een stack (meerdere spelers van een team) uitschiet iets te laag.
+
 ### Fase 6: Chips en vooruit plannen
 
 De laatste fase helpt bij de chips. De tool herkent double en blank gameweeks in het programma en laat zien wanneer een bench boost, triple captain of free hit het meeste oplevert. Voor een wildcard of free hit rekent PuLP de beste selectie van vijftien spelers uit binnen het budget.
@@ -206,6 +214,8 @@ De tabel hieronder laat zien welke keuzes er al gemaakt zijn en door wie.
 | Team-ID in de zijbalk, gedeeld door Mijn team en Transfers | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Een invulveld per pagina: dan moet je het ID op elke pagina opnieuw invullen |
 | Captain op de hoogste verwachte punten, met de kans op 10+ en op 2 of minder uit een simulatie | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Alleen de verwachte punten: dan zie je niet of een keuze veilig is of een gok |
 | "Deze gameweek" als startpagina | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Spelers als startpagina: op de telefoon wil Pepijn eerst het advies zien |
+| Captain voor de league op verwachte positie na de gameweek, met een marge van 0,03 voor toeval | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Alleen eigendom bij rivalen (veilig als je voor staat, gok als je achter staat): dat zegt niet hoeveel een keuze oplevert |
+| Rivalen houden het team van de laatste deadline | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Transfers van rivalen voorspellen: dat is giswerk, en na de deadline is hun team zichtbaar |
 
 ## 6. Open punten
 

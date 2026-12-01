@@ -64,6 +64,22 @@ def best_lineup(squad: pd.DataFrame, xp_column: str = "xp_next") -> Lineup:
 
 
 def simulate(matches: pd.DataFrame, scoring: Scoring, n: int = SIMULATIONS, seed: int = 0) -> pd.DataFrame:
+    """Per player the mean, the chance of HAUL or more and of BLANK or fewer, see simulate_samples."""
+    return pd.DataFrame(
+        [
+            {
+                "player_id": pid,
+                "sim_mean": pts.mean(),
+                "p_haul": (pts >= HAUL).mean(),
+                "p_blank": (pts <= BLANK).mean(),
+            }
+            for pid, pts in simulate_samples(matches, scoring, n, seed).items()
+        ],
+        columns=["player_id", "sim_mean", "p_haul", "p_blank"],
+    )
+
+
+def simulate_samples(matches: pd.DataFrame, scoring: Scoring, n: int = SIMULATIONS, seed: int = 0) -> dict[int, np.ndarray]:
     """Simulate the points of each player in one gameweek, n times.
 
     matches comes from model.predict_matches: a row per player per match. Per
@@ -77,7 +93,8 @@ def simulate(matches: pd.DataFrame, scoring: Scoring, n: int = SIMULATIONS, seed
       because that is when FPL hands it out. The size is set so the average
       bonus equals the model's expected bonus.
 
-    Returns per player the mean, the chance of HAUL or more and of BLANK or fewer.
+    Returns per player an array with the n simulated scores. Players are
+    simulated independently, also when they play in the same match.
     """
     rng = np.random.default_rng(seed)
     totals: dict[int, np.ndarray] = {}
@@ -113,19 +130,7 @@ def simulate(matches: pd.DataFrame, scoring: Scoring, n: int = SIMULATIONS, seed
             + bonus
         )
         totals[row.player_id] = totals.get(row.player_id, 0) + points
-
-    return pd.DataFrame(
-        [
-            {
-                "player_id": pid,
-                "sim_mean": pts.mean(),
-                "p_haul": (pts >= HAUL).mean(),
-                "p_blank": (pts <= BLANK).mean(),
-            }
-            for pid, pts in totals.items()
-        ],
-        columns=["player_id", "sim_mean", "p_haul", "p_blank"],
-    )
+    return totals
 
 
 def apply_transfers(squad_ids: list[int], out_ids: tuple[int, ...], in_ids: tuple[int, ...]) -> list[int]:

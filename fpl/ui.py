@@ -12,9 +12,11 @@ from fpl.api import FplNotFound, FplUnavailable
 from fpl.config import load_config
 from fpl.fixtures import current_event_id, next_event_id, upcoming_events
 from fpl import transfers as tr
-from fpl.model import season_predictions, wide_xp
+from fpl.model import Scoring, season_predictions, wide_xp
 from fpl.players import players_frame
 from fpl.store import Cached, Store
+from fpl.league import Manager, captain_options, normalised_picks, ownership, recommend_captain
+from fpl.lineup import Lineup, apply_transfers, best_lineup, simulate_samples
 from fpl.team import MyTeam, build_my_team
 
 TZ = ZoneInfo("Europe/Amsterdam")
@@ -138,6 +140,12 @@ def sidebar(boot: Cached) -> None:
         st.number_input(
             "Team-ID", min_value=0, step=1, key="team_id",
             help="Staat in de URL als je op de FPL-site naar Points gaat. Zet hem in config.toml om hem te onthouden.",
+        )
+        if "league_id" not in st.session_state:
+            st.session_state["league_id"] = load_config().league_id
+        st.number_input(
+            "League-ID", min_value=0, step=1, key="league_id",
+            help="Staat in de URL van je mini-league onder Leagues. Zet hem in config.toml om hem te onthouden.",
         )
         if st.button("Data verversen", icon=":material/refresh:", width="stretch"):
             st.session_state["force_refresh"] = True
@@ -265,3 +273,74 @@ def require_team(bootstrap: dict, players: pd.DataFrame) -> MyTeam:
         st.error(f"FPL is niet bereikbaar en er is nog geen opgeslagen data van dit team. ({exc})")
         st.stop()
     return build_my_team(entry, history, transfers, picks, base, players, current)
+
+
+def planned_lineup(boot: Cached, fix: Cached, players: pd.DataFrame, team: MyTeam, gws: list[int],
+                   with_transfers: bool) -> tuple[list[int], Lineup, "tr.Option | None"]:
+    """Your squad for the next gameweek (with or without the advised transfers) and its best lineup."""
+    options, _ = transfer_advice(boot, fix, players, team, team.free_transfers, gws)
+    best = options[0] if options else None
+    squad_ids = team.squad["id"].tolist()
+    if with_transfers and best:
+        squad_ids = apply_transfers(squad_ids, best.out_ids, best.in_ids)
+    return squad_ids, best_lineup(players[players["id"].isin(squad_ids)]), best
+
+
+def load_league(bootstrap: dict) -> tuple[str, list[Manager]] | None:
+    """The name and managers of the mini-league from the league-ID in the sidebar, or None without an ID."""
+    league_id = st.session_state.get("league_id") or 0
+    current = current_event_id(bootstrap)
+    if not league_id or current is None:
+        return None
+    try:
+        standings = load_team(f"league:{league_id}", lambda: api.league_standings(league_id))
+    except FplNotFound:
+        st.error(f"Er is geen mini-league gevonden met ID {league_id}.")
+        return None
+    except FplUnavailable as exc:
+        st.error(f"FPL is niet bereikbaar en er is nog geen opgeslagen data van deze league. ({exc})")
+        return None
+    if standings["standings"]["has_next"]:
+        st.caption("Deze league heeft meer dan 50 teams. De tool gebruikt alleen de eerste 50.")
+
+    managers = []
+    for row in standings["standings"]["results"]:
+        entry = row["entry"]
+        try:
+            picks = load_team(f"picks:{entry}:{current}", lambda: api.entry_picks(entry, current))
+            if picks.get("active_chip") == "freehit" and current > 1:
+                picks = load_team(f"picks:{entry}:{current - 1}", lambda: api.entry_picks(entry, current - 1))
+            history = load_team(f"history:{entry}", lambda: api.entry_history(entry))
+        except (FplNotFound, FplUnavailable):
+            continue  # a team that joined after the deadline has no picks yet
+        managers.append(
+            Manager(
+                entry=entry,
+                team_name=row["entry_name"],
+                manager=row["player_name"],
+                rank=row["rank"],
+                last_rank=row["last_rank"],
+                total=row["total"],
+                event_total=row["event_total"],
+                picks=normalised_picks(picks["picks"]),
+                chips=tuple(history["chips"]),
+            )
+        )
+    return standings["league"]["name"], managers
+
+
+LEAGUE_SIMULATIONS = 10_000
+
+
+def league_captain(boot: Cached, fix: Cached, managers: list[Manager], me: int, players: pd.DataFrame,
+                   squad_ids: list[int], lineup: Lineup, gw: int, horizon: int = 5) -> tuple[int, pd.DataFrame, pd.DataFrame]:
+    """The captain advice for the mini-league: the pick, the options per candidate and the ownership of rivals."""
+    owned = ownership(managers, me).set_index("player_id")
+    relevant = set(squad_ids) | set(owned.index)
+    upcoming = matches_for(boot, fix, horizon)
+    upcoming = upcoming[(upcoming["gw"] == gw) & upcoming["player_id"].isin(relevant)]
+    samples = simulate_samples(upcoming, Scoring.from_bootstrap(boot.data), LEAGUE_SIMULATIONS)
+    xp = players.set_index("id")["xp_next"]
+    candidates = sorted(lineup.starters, key=lambda p: -xp[p])[:5]
+    options = captain_options(samples, managers, me, lineup.starters, candidates, LEAGUE_SIMULATIONS).set_index("player_id")
+    return recommend_captain(options, candidates), options, owned

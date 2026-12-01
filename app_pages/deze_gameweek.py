@@ -50,13 +50,8 @@ st.caption(
     f"Uitgaande van {team.free_transfers} vrije transfers (schatting). "
     "Als dat niet klopt, kies het juiste aantal op de pagina Transfers."
 )
-with_transfers = st.toggle("Opstelling met deze transfers", value=bool(best and best.n_transfers))
-
-squad_ids = team.squad["id"].tolist()
-if with_transfers and best:
-    squad_ids = lu.apply_transfers(squad_ids, best.out_ids, best.in_ids)
-squad = players[players["id"].isin(squad_ids)]
-lineup = lu.best_lineup(squad)
+with_transfers = st.toggle("Opstelling met deze transfers", value=bool(best and best.n_transfers), key="with_transfers")
+squad_ids, lineup, _ = ui.planned_lineup(boot, fix, players, team, gws, with_transfers)
 
 # 2. Captain
 next_matches = ui.matches_for(boot, fix, HORIZON)
@@ -78,6 +73,21 @@ c1.metric("Captain", by_id.at[cap, "name"], f"{by_id.at[cap, 'xp_next']:.1f} xP"
 c1.caption(chances(cap))
 c2.metric("Vice-captain", by_id.at[vice, "name"], f"{by_id.at[vice, 'xp_next']:.1f} xP", delta_color="off")
 c2.caption(chances(vice))
+
+loaded = ui.load_league(bootstrap)
+if loaded:
+    _, managers = loaded
+    me = team.entry["id"]
+    if me in {m.entry for m in managers}:
+        league_pick, league_options, _ = ui.league_captain(boot, fix, managers, me, players, squad_ids, lineup, upcoming, HORIZON)
+        position = league_options.at[league_pick, "exp_position"]
+        if league_pick == cap:
+            st.caption(f"Ook voor je mini-league de beste keuze, met een verwachte positie van {position:.1f}.")
+        else:
+            st.warning(
+                f"Voor je mini-league is {by_id.at[league_pick, 'name']} beter als captain "
+                f"(verwachte positie {position:.2f}). Zie de pagina Mini-league."
+            )
 
 with st.expander("Andere kandidaten"):
     starters = by_id.loc[lineup.starters].sort_values("xp_next", ascending=False).head(6)
