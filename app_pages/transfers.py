@@ -39,21 +39,7 @@ with st.expander("Spelers vastzetten of uitsluiten"):
     )
 
 
-@st.cache_data(show_spinner="Beste transfers berekenen...")
-def advice(_players: pd.DataFrame, _squad: pd.DataFrame, key: tuple) -> tuple[list, list]:
-    """Cached per key: the data version, the squad, the bank and the settings."""
-    _, _, bank, ft, gws, exclude, keep = key
-    options = tr.advise(_players, _squad, bank, ft, list(gws), set(exclude), set(keep))
-    alternatives = tr.alternatives(_players, _squad, bank, list(gws), 1, 5, set(exclude), set(keep))
-    return options, alternatives
-
-
-key = (
-    (boot.fetched_at, fix.fetched_at, st.session_state["lives"][1]),
-    tuple(zip(squad["id"], squad["sell_cost"])), team.bank,
-    free_transfers, tuple(gws), tuple(sorted(exclude)), tuple(sorted(keep)),
-)
-options, alternatives = advice(players, squad, key)
+options, alternatives = ui.transfer_advice(boot, fix, players, team, free_transfers, gws, exclude, keep)
 if not options:
     st.error("Er is geen geldige selectie gevonden. Misschien sluiten de instellingen te veel spelers uit.")
     st.stop()

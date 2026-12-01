@@ -189,14 +189,22 @@ def _expected_half_goals(mu: np.ndarray) -> np.ndarray:
     return (np.exp(log_pmf) * (k // 2)).sum(axis=1)
 
 
-def predict(model: Model, upcoming: pd.DataFrame, availability: pd.DataFrame | None = None) -> pd.DataFrame:
-    """Expected points per player per gameweek.
+MATCH_COLUMNS = [
+    "player_id", "team_id", "gw", "opponent_id", "home", "position", "p_any", "p60",
+    "exp_goals", "exp_assists", "mu", "defcon_rate", "xp",
+]
+
+
+def predict_matches(model: Model, upcoming: pd.DataFrame, availability: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Expected points per player per match, with the numbers behind it.
 
     upcoming has a row per player per match: player_id, team_id, gw, opponent_id, home.
     availability (optional) has player_id, gw, factor between 0 and 1.
+    Besides xp and the pts_ parts, each row has the chances and expected counts
+    that the captain simulation in lineup.py needs.
     """
     if model.players.empty or upcoming.empty:
-        return pd.DataFrame(columns=["player_id", "gw", "xp"])
+        return pd.DataFrame(columns=MATCH_COLUMNS)
     rows = upcoming.merge(model.players.drop(columns="team_id"), left_on="player_id", right_index=True)
     if availability is not None:
         rows = rows.merge(availability, on=["player_id", "gw"], how="left")
@@ -220,9 +228,12 @@ def predict(model: Model, upcoming: pd.DataFrame, availability: pd.DataFrame | N
     pos = rows["position"]
     share = mins / 90
 
+    rows["p_any"], rows["p60"], rows["mu"] = p_any, p60, mu
+    rows["exp_goals"] = rows["xg90"] * share * attack_mult
+    rows["exp_assists"] = rows["xa90"] * share * attack_mult
     rows["pts_minutes"] = p_any * s.short_play + p60 * (s.long_play - s.short_play)
-    rows["pts_goals"] = rows["xg90"] * share * attack_mult * pos.map(s.goals)
-    rows["pts_assists"] = rows["xa90"] * share * attack_mult * s.assists
+    rows["pts_goals"] = rows["exp_goals"] * pos.map(s.goals)
+    rows["pts_assists"] = rows["exp_assists"] * s.assists
     rows["pts_clean_sheet"] = p60 * np.exp(-mu) * pos.map(s.clean_sheets)
     rows["pts_conceded"] = p60 * _expected_half_goals(mu) * pos.map(s.goals_conceded)
     rows["pts_saves"] = rows["saves90"] * share * saves_mult / SAVES_PER_POINT * s.saves
@@ -231,7 +242,16 @@ def predict(model: Model, upcoming: pd.DataFrame, availability: pd.DataFrame | N
     rows["pts_cards"] = rows["yellow90"] * share * s.yellow
     parts = [c for c in rows.columns if c.startswith("pts_")]
     rows["xp"] = rows[parts].sum(axis=1)
-    return rows.groupby(["player_id", "gw"])[["xp", *parts]].sum().reset_index()
+    return rows[[*MATCH_COLUMNS, *parts]].reset_index(drop=True)
+
+
+def predict(model: Model, upcoming: pd.DataFrame, availability: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Expected points per player per gameweek: the matches of a double gameweek added up."""
+    matches = predict_matches(model, upcoming, availability)
+    if matches.empty:
+        return pd.DataFrame(columns=["player_id", "gw", "xp"])
+    parts = [c for c in matches.columns if c.startswith("pts_")]
+    return matches.groupby(["player_id", "gw"])[["xp", *parts]].sum().reset_index()
 
 
 def upcoming_matches(bootstrap: dict, fixtures: list[dict], events: list[int]) -> pd.DataFrame:
@@ -295,17 +315,28 @@ def availability(bootstrap: dict, events: list[int]) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["player_id", "gw", "factor"])
 
 
-def expected_points(bootstrap: dict, fixtures: list[dict], lives: dict[int, dict], events: list[int]) -> pd.DataFrame:
-    """xP per player for the given gameweeks: a column xp_<gw> per gameweek, xp_next and xp_total."""
-    columns = ["player_id", "xp_next", "xp_total", *[f"xp_{gw}" for gw in events]]
+def season_predictions(bootstrap: dict, fixtures: list[dict], lives: dict[int, dict], events: list[int]) -> pd.DataFrame:
+    """Fit the model on this season so far and predict every match in the given gameweeks."""
     if not events:
-        return pd.DataFrame(columns=columns)
+        return pd.DataFrame(columns=MATCH_COLUMNS)
     history = from_live(bootstrap, fixtures, lives)
     model = fit(history, before_gw=events[0], scoring=Scoring.from_bootstrap(bootstrap))
-    xp = predict(model, upcoming_matches(bootstrap, fixtures, events), availability(bootstrap, events))
-    wide = xp.pivot_table(index="player_id", columns="gw", values="xp", aggfunc="sum")
+    return predict_matches(model, upcoming_matches(bootstrap, fixtures, events), availability(bootstrap, events))
+
+
+def wide_xp(matches: pd.DataFrame, events: list[int]) -> pd.DataFrame:
+    """xP per player: a column xp_<gw> per gameweek, xp_next and xp_total."""
+    columns = ["player_id", "xp_next", "xp_total", *[f"xp_{gw}" for gw in events]]
+    if not events or matches.empty:
+        return pd.DataFrame(columns=columns)
+    wide = matches.pivot_table(index="player_id", columns="gw", values="xp", aggfunc="sum")
     wide = wide.reindex(columns=events).fillna(0.0)  # blank gameweek: 0 points
     wide.columns = [f"xp_{gw}" for gw in events]
     wide["xp_next"] = wide[f"xp_{events[0]}"]
     wide["xp_total"] = wide[[f"xp_{gw}" for gw in events]].sum(axis=1)
     return wide.reset_index()[columns]
+
+
+def expected_points(bootstrap: dict, fixtures: list[dict], lives: dict[int, dict], events: list[int]) -> pd.DataFrame:
+    """xP per player for the given gameweeks, see wide_xp."""
+    return wide_xp(season_predictions(bootstrap, fixtures, lives, events), events)

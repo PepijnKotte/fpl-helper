@@ -7,7 +7,8 @@ st.set_page_config(page_title="FPL-helper", page_icon=":material/sports_soccer:"
 
 page = st.navigation(
     [
-        st.Page("app_pages/spelers.py", title="Spelers", icon=":material/groups:", default=True),
+        st.Page("app_pages/deze_gameweek.py", title="Deze gameweek", icon=":material/today:", default=True),
+        st.Page("app_pages/spelers.py", title="Spelers", icon=":material/groups:"),
         st.Page("app_pages/fixtures.py", title="Fixtures", icon=":material/calendar_month:"),
         st.Page("app_pages/mijn_team.py", title="Mijn team", icon=":material/shield:"),
         st.Page("app_pages/transfers.py", title="Transfers", icon=":material/swap_horiz:"),

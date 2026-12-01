@@ -11,7 +11,8 @@ from fpl.config import DATA_DIR
 from fpl.api import FplNotFound, FplUnavailable
 from fpl.config import load_config
 from fpl.fixtures import current_event_id, next_event_id, upcoming_events
-from fpl.model import expected_points
+from fpl import transfers as tr
+from fpl.model import season_predictions, wide_xp
 from fpl.players import players_frame
 from fpl.store import Cached, Store
 from fpl.team import MyTeam, build_my_team
@@ -95,10 +96,16 @@ def load_team(key: str, fetcher) -> dict | list:
 
 
 @st.cache_data(show_spinner="Verwachte punten berekenen...")
+def matches(_bootstrap: dict, _fixtures: list, _lives: dict, version: tuple, horizon: int = 5) -> pd.DataFrame:
+    """The model's prediction per player per match. Cached per version (the fetch times)."""
+    return season_predictions(_bootstrap, _fixtures, _lives, upcoming_events(_bootstrap, horizon))
+
+
+@st.cache_data(show_spinner=False)
 def players(_bootstrap: dict, _fixtures: list, _lives: dict, version: tuple, horizon: int = 5) -> pd.DataFrame:
-    """Players with stats, fixtures and xP. Cached per version (the fetch times), so it is only rebuilt after new data."""
+    """Players with stats, fixtures and xP. Cached per version, so it is only rebuilt after new data."""
     frame = players_frame(_bootstrap, _fixtures, horizon)
-    xp = expected_points(_bootstrap, _fixtures, _lives, upcoming_events(_bootstrap, horizon))
+    xp = wide_xp(matches(_bootstrap, _fixtures, _lives, version, horizon), upcoming_events(_bootstrap, horizon))
     frame = frame.merge(xp, left_on="id", right_on="player_id", how="left").drop(columns="player_id")
     xp_columns = [c for c in xp.columns if c.startswith("xp_")]
     frame[xp_columns] = frame[xp_columns].fillna(0.0)
@@ -154,9 +161,35 @@ def fdr_style(difficulty: pd.DataFrame):
     return colour
 
 
+def data_version(boot: Cached, fix: Cached) -> tuple:
+    return (boot.fetched_at, fix.fetched_at, st.session_state["lives"][1])
+
+
 def players_for(boot: Cached, fix: Cached, horizon: int = 5) -> pd.DataFrame:
-    lives, lives_version = st.session_state["lives"]
-    return players(boot.data, fix.data, lives, (boot.fetched_at, fix.fetched_at, lives_version), horizon)
+    return players(boot.data, fix.data, st.session_state["lives"][0], data_version(boot, fix), horizon)
+
+
+def matches_for(boot: Cached, fix: Cached, horizon: int = 5) -> pd.DataFrame:
+    return matches(boot.data, fix.data, st.session_state["lives"][0], data_version(boot, fix), horizon)
+
+
+@st.cache_data(show_spinner="Beste transfers berekenen...")
+def _advice(_players: pd.DataFrame, _squad: pd.DataFrame, key: tuple) -> tuple[list, list]:
+    _, _, bank, ft, gws, exclude, keep = key
+    options = tr.advise(_players, _squad, bank, ft, list(gws), set(exclude), set(keep))
+    alternatives = tr.alternatives(_players, _squad, bank, list(gws), 1, 5, set(exclude), set(keep))
+    return options, alternatives
+
+
+def transfer_advice(boot: Cached, fix: Cached, players: pd.DataFrame, team: MyTeam, free_transfers: int,
+                    gws: list[int], exclude=(), keep=()) -> tuple[list[tr.Option], list[tr.Option]]:
+    """Options and alternatives, cached per data version, squad, bank and settings."""
+    squad = team.squad
+    key = (
+        data_version(boot, fix), tuple(zip(squad["id"], squad["sell_cost"])), team.bank,
+        free_transfers, tuple(gws), tuple(sorted(exclude)), tuple(sorted(keep)),
+    )
+    return _advice(players, squad, key)
 
 
 def player_columns(horizon: int = 5, next_gw: int | None = None) -> dict:

@@ -152,6 +152,16 @@ Ook komt er een pagina "Deze gameweek" die op een telefoonscherm past. Daarop st
 
 Deze fase is af als Pepijn op zijn telefoon binnen een minuut ziet wie zijn captain wordt en welke transfer hij doet.
 
+**Resultaat.** De pagina "Deze gameweek" is nu de startpagina van de app. Daarop staan onder elkaar de deadline, het transferadvies, de captain en vice-captain, de opstelling met de bank en wat je in FPL moet aanpassen ten opzichte van de vorige deadline. Er staan geen brede tabellen op, zodat de pagina op een telefoonscherm past.
+
+De opstelling is de elf met de meeste verwachte punten binnen de regels van FPL. De bank begint met de reservekeeper, daarna volgen de veldspelers op verwachte punten. Met een schakelaar zie je de opstelling met of zonder de geadviseerde transfers.
+
+Om te laten zien hoe veilig een captain is, simuleert de tool per speler 20.000 keer zijn punten in de volgende gameweek. Dat houdt in dat de tool per simulatie trekt of de speler speelt, hoeveel goals en assists hij maakt, hoeveel zijn team tegen krijgt en of hij bonus, saves en een gele kaart krijgt. Zo zie je per speler de kans op 10 punten of meer en de kans op 2 punten of minder.
+
+De kansen zijn getest op 2025/26. De kans op 2 punten of minder klopt binnen een paar procent. De kans op 10 punten of meer is bij de meeste spelers te laag: gemiddeld 2,3 procent voorspeld tegenover 4,6 procent werkelijk. Bij de spelers die als captain in aanmerking komen (10 tot 20 procent) klopt hij wel ongeveer.
+
+Het advies is getest met het team van Pepijn voor GW14. Daarmee is fase 4 af, op een ding na: de pagina is nog niet op een telefoon bekeken.
+
 ### Fase 5: Mini-league
 
 De tool haalt de stand en de teams van alle rivalen in de mini-league op. Daarmee komen er vier dingen bij:
@@ -194,10 +204,13 @@ De tabel hieronder laat zien welke keuzes er al gemaakt zijn en door wie.
 | Een bewaarde vrije transfer is 1,5 punt waard | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Geen waarde voor bewaren: dan raadt de tool elke week een transfer aan, ook als die bijna niets oplevert |
 | Transfers nu doen en vasthouden, geen planning van latere transfers | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Meerdere weken vooruit plannen: kost meer rekentijd en hoort meer bij de chips in fase 6 |
 | Team-ID in de zijbalk, gedeeld door Mijn team en Transfers | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Een invulveld per pagina: dan moet je het ID op elke pagina opnieuw invullen |
+| Captain op de hoogste verwachte punten, met de kans op 10+ en op 2 of minder uit een simulatie | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Alleen de verwachte punten: dan zie je niet of een keuze veilig is of een gok |
+| "Deze gameweek" als startpagina | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Spelers als startpagina: op de telefoon wil Pepijn eerst het advies zien |
 
 ## 6. Open punten
 
 - Pepijn zoekt zijn team-ID en het league-ID van zijn mini-league op.
 - Het model zit bij spelers met een hoge voorspelling iets te hoog. Als dat bij het transferadvies in fase 3 tot verkeerde keuzes leidt, passen we de voorspelling aan voor die spelers.
 - In de test scoort de xP van FPL zelf veel lager dan het model. Het is niet zeker dat de xP-kolom in de data van vaastav de voorspelling van voor de deadline is. Die vergelijking telt daarom niet mee als bewijs.
+- De kans op 10 punten of meer is bij de meeste spelers te laag. Als dat de captainkeuze in de mini-league (fase 5) beïnvloedt, maken we de verdeling van goals breder.
 - Na fase 4 kiezen we waar de tool online komt, zodat Pepijn hem op zijn telefoon kan openen zonder dat zijn laptop aan staat. Streamlit Community Cloud is gratis en een eerste optie.
