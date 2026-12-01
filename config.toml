@@ -1,0 +1,8 @@
+# Je team-ID staat in de URL als je op de FPL-site naar "Points" gaat:
+# https://fantasy.premierleague.com/entry/<team_id>/event/<gw>
+# Het league-ID staat in de URL van je mini-league onder "Leagues".
+# 0 betekent: nog niet ingevuld.
+
+[fpl]
+team_id = 0
+league_id = 0

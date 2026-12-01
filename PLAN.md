@@ -53,7 +53,7 @@ De tabel hieronder laat zien welke onderdelen de tool gebruikt.
 
 De FPL-API laat geen verzoeken toe die rechtstreeks uit de browser komen (CORS). Daarom is er altijd een server nodig. Bij Streamlit zit die er al in.
 
-De tool ververst de data een keer per dag en slaat die op in SQLite. Zo hoeft hij de API niet bij elke klik aan te roepen. Ook zit er een knop in om de data direct te verversen, zodat het advies vlak voor de deadline klopt.
+De tool slaat de data op in SQLite. Als de algemene data ouder is dan zes uur, haalt hij die opnieuw op. Voor de data van een team is dat een uur. Zo hoeft hij de API niet bij elke klik aan te roepen. Als FPL niet bereikbaar is, bijvoorbeeld vlak na een deadline, laat de tool de laatst opgeslagen data zien. Ook zit er een knop in om de data direct te verversen, zodat het advies vlak voor de deadline klopt.
 
 Het team-ID en het league-ID staan in een configuratiebestand. Zo hoeft Pepijn ze niet elke keer in te vullen.
 
@@ -61,21 +61,25 @@ De mapstructuur ziet er zo uit:
 
 ```
 fpl-helper/
-├── data/              # SQLite-database en cache
+├── data/              # SQLite-database met de opgehaalde data
 ├── fpl/
 │   ├── api.py         # ophalen uit de FPL-API
 │   ├── store.py       # opslaan en lezen uit SQLite
-│   ├── model.py       # verwachte punten per speler
-│   ├── transfers.py   # transferadvies
-│   ├── lineup.py      # captain en opstelling
-│   ├── league.py      # mini-league en rivalen
-│   └── backtest.py    # model testen op vorige seizoenen
-├── pages/             # Streamlit-pagina's
+│   ├── config.py      # team-ID en league-ID uit config.toml
+│   ├── players.py     # spelerstabel
+│   ├── fixtures.py    # fixtures en FDR per team
+│   ├── team.py        # eigen team, verkoopprijzen, vrije transfers en chips
+│   ├── ui.py          # gedeelde Streamlit-code
+│   ├── model.py       # verwachte punten per speler (fase 2)
+│   ├── transfers.py   # transferadvies (fase 3)
+│   ├── lineup.py      # captain en opstelling (fase 4)
+│   ├── league.py      # mini-league en rivalen (fase 5)
+│   └── backtest.py    # model testen op vorige seizoenen (fase 2)
+├── app_pages/         # Streamlit-pagina's
 ├── tests/
-├── app.py             # startpagina
+├── streamlit_app.py   # startpunt met de navigatie
 └── config.toml        # team-ID en league-ID
 ```
-
 ## 4. Fases
 
 De volgorde van de fases volgt wat Pepijn het eerst wil gebruiken. Dat is het spelersoverzicht, dan het transferadvies en dan de captain. Het transferadvies heeft verwachte punten nodig. Daarom komt het puntenmodel tussen het spelersoverzicht en het transferadvies.
@@ -152,6 +156,9 @@ De tabel hieronder laat zien welke keuzes er al gemaakt zijn en door wie.
 | Eerst laptop, daarna een pagina voor de telefoon | Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Een aparte app: de Streamlit-pagina werkt al in de browser van de telefoon |
 | Mini-league als eigen fase | Pepijn Kotte, op voorstel van Claude | Claude Code-sessie, 1 december 2026 | Geen mini-league: Pepijn speelt vooral voor zijn mini-league |
 | Private repository PepijnKotte/fpl-helper op GitHub | Pepijn Kotte, op voorstel van Claude | Claude Code-sessie, 1 december 2026 | Publieke repository: niet nodig voor eigen gebruik. Alleen lokaal: de Mac van Zonneplan gaat terug en Pepijn wil verder op zijn Windows-laptop |
+| Data na zes uur opnieuw ophalen, teamdata na een uur | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Een keer per dag: prijzen en blessurenieuws veranderen op de dag van de deadline |
+| Vrije transfers schatten uit de transfers per gameweek | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Inloggen bij FPL: dan staat het exacte aantal in de data, maar dan moet de tool je wachtwoord bewaren |
+| Pagina's in app_pages/ met st.navigation | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 en de documentatie van Streamlit | De oude map pages/: Streamlit raadt st.navigation aan omdat je dan de volgorde en de namen van de pagina's zelf bepaalt |
 
 ## 6. Open punten
 
