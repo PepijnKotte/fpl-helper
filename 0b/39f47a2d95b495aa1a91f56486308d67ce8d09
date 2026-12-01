@@ -1,0 +1,32 @@
+tests/test_chips.py
+  s_bf8ac9746fe1a2::t_de6337277a9da8 1-65
+PLAN.md
+  s_bf8ac9746fe1a2::t_3a3665b42d977c 192-199,227-228,236
+fpl/transfers.py
+  s_bf8ac9746fe1a2::t_75038a6191f577 59,66-67,98-99,126
+app_pages/chips.py
+  s_bf8ac9746fe1a2::t_d9df5806c24975 71-77
+  s_bf8ac9746fe1a2::t_b6657cf33c5090 1-70,78-143
+fpl/ui.py
+  s_bf8ac9746fe1a2::t_b6657cf33c5090 15,348-372
+fpl/chips.py
+  s_bf8ac9746fe1a2::t_75038a6191f577 1-108
+streamlit_app.py
+  s_bf8ac9746fe1a2::t_b6657cf33c5090 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0b39f47a2d95b495aa1a91f56486308d67ce8d09",
+  "prompts": {},
+  "sessions": {
+    "s_bf8ac9746fe1a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b6d344ea-eee7-47f0-b709-1f25e65eed37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Pepijn Kotte <pepijn.kotte@outlook.com>"
+    }
+  }
+}
