@@ -1,0 +1,44 @@
+tests/test_transfers.py
+  s_bf8ac9746fe1a2::t_2a60751872585d 1-46,49,60-65,69-91
+  s_bf8ac9746fe1a2::t_d9388b0deafee0 66,68
+  s_bf8ac9746fe1a2::t_6ca53e3b618d1a 47-48,50-59,67
+fpl/ui.py
+  s_bf8ac9746fe1a2::t_3efd1f6384b01c 11-12,17,129-134,203-234
+app_pages/transfers.py
+  s_bf8ac9746fe1a2::t_34666487aeab6f 52-53
+  s_bf8ac9746fe1a2::t_b67a865f49d689 1-51,54-150
+fpl/transfers.py
+  s_bf8ac9746fe1a2::t_c71cb674bf8d3f 1-77,82-113,116-117,119-120,122-173
+  s_bf8ac9746fe1a2::t_1a59a4549f88f8 78-81,114-115,118,121
+config.toml
+  s_bf8ac9746fe1a2::t_48c5ce81feec01 7
+fpl/team.py
+  s_bf8ac9746fe1a2::t_3efd1f6384b01c 137-165
+PLAN.md
+  s_bf8ac9746fe1a2::t_41d46961b8561a 137-142,144-146,193-196
+  s_bf8ac9746fe1a2::t_62070328fb5d5a 143
+app_pages/mijn_team.py
+  s_bf8ac9746fe1a2::t_3efd1f6384b01c 4-5,13-16,44
+pyproject.toml
+  s_bf8ac9746fe1a2::t_91841e6a3012cc 12
+streamlit_app.py
+  s_bf8ac9746fe1a2::t_9de4a2c1196a34 13
+uv.lock
+  s_bf8ac9746fe1a2::t_67f355ed2a5739 29-37,60-71,230-241,249,263,569-580,752-851,902-1025,1273-1284
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "086ccbc8f47a0cd15e08dc29b3bb3843d67409f3",
+  "prompts": {},
+  "sessions": {
+    "s_bf8ac9746fe1a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b6d344ea-eee7-47f0-b709-1f25e65eed37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Pepijn Kotte <pepijn.kotte@outlook.com>"
+    }
+  }
+}
