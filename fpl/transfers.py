@@ -56,12 +56,14 @@ def solve(
     squad: pd.DataFrame,
     bank: int,
     gws: list[int],
-    n: int,
+    n: int | None,
     exclude_in: set[int] = frozenset(),
     keep: set[int] = frozenset(),
     forbid: list[tuple[int, ...]] = (),
 ) -> Option | None:
     """The best squad reachable with exactly n transfers, or None if there is none.
+
+    With n=None the number of transfers is free, as with a Wildcard or Free Hit.
 
     squad needs the columns id and sell_cost (tenths), players needs id, position,
     team_id, now_cost and xp_<gw> for every gameweek in gws. forbid holds earlier
@@ -93,7 +95,8 @@ def solve(
     prob += pulp.lpSum(int(pool.at[p, "now_cost"]) * x[p] for p in new) + pulp.lpSum(
         sell[p] * x[p] for p in squad_ids
     ) <= bank + sum(sell.values())
-    prob += pulp.lpSum(x[p] for p in new) == n
+    if n is not None:
+        prob += pulp.lpSum(x[p] for p in new) == n
     for p in keep & squad_ids:
         prob += x[p] == 1
     for previous in forbid:
@@ -120,7 +123,7 @@ def solve(
     out_ids = tuple(sorted(squad_ids - chosen, key=lambda p: -sell[p]))
     value = sum(xp[p, gw] * (round(s[p, gw].varValue) + round(c[p, gw].varValue)) for p in ids for gw in gws)
     spent = sum(int(pool.at[p, "now_cost"]) for p in in_ids) - sum(sell[p] for p in out_ids)
-    return Option(n, out_ids, in_ids, value, 0, bank - spent)
+    return Option(len(in_ids), out_ids, in_ids, value, 0, bank - spent)
 
 
 def advise(

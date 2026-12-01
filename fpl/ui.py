@@ -12,6 +12,7 @@ from fpl.api import FplNotFound, FplUnavailable
 from fpl.config import load_config
 from fpl.fixtures import current_event_id, next_event_id, upcoming_events
 from fpl import transfers as tr
+from fpl.chips import chip_values
 from fpl.model import Scoring, season_predictions, wide_xp
 from fpl.players import players_frame
 from fpl.store import Cached, Store
@@ -344,3 +345,28 @@ def league_captain(boot: Cached, fix: Cached, managers: list[Manager], me: int, 
     candidates = sorted(lineup.starters, key=lambda p: -xp[p])[:5]
     options = captain_options(samples, managers, me, lineup.starters, candidates, LEAGUE_SIMULATIONS).set_index("player_id")
     return recommend_captain(options, candidates), options, owned
+
+
+@st.cache_data(show_spinner="Chips doorrekenen voor de rest van het seizoen...")
+def _chip_values(_players: pd.DataFrame, _squad: pd.DataFrame, key: tuple) -> pd.DataFrame:
+    _, _, bank, gws = key
+    return chip_values(_players, _squad, bank, list(gws))
+
+
+def chip_values_for(boot: Cached, fix: Cached, players: pd.DataFrame, team: MyTeam, gws: list[int]) -> pd.DataFrame:
+    squad = team.squad
+    key = (data_version(boot, fix), tuple(zip(squad["id"], squad["sell_cost"])), team.bank, tuple(gws))
+    return _chip_values(players, squad, key)
+
+
+@st.cache_data(show_spinner="Beste selectie berekenen...")
+def _best_squad(_players: pd.DataFrame, _squad: pd.DataFrame, key: tuple) -> "tr.Option | None":
+    _, _, bank, gws = key
+    return tr.solve(_players, _squad, bank, list(gws), None)
+
+
+def best_squad_for(boot: Cached, fix: Cached, players: pd.DataFrame, team: MyTeam, gws: list[int]) -> "tr.Option | None":
+    """The best fifteen for these gameweeks with free transfers, as with a Wildcard or Free Hit."""
+    squad = team.squad
+    key = (data_version(boot, fix), tuple(zip(squad["id"], squad["sell_cost"])), team.bank, tuple(gws))
+    return _best_squad(players, squad, key)

@@ -189,6 +189,14 @@ De laatste fase helpt bij de chips. De tool herkent double en blank gameweeks in
 
 Deze fase is af als Pepijn voor de rest van het seizoen een voorstel heeft voor wanneer hij welke chip inzet.
 
+**Resultaat.** De pagina Chips rekent voor elke gameweek tot en met GW38 uit wat Triple Captain, Bench Boost en Free Hit opleveren met het huidige team. Daarna kiest een optimalisatie voor elke chip de beste gameweek, met maximaal een chip per gameweek zoals FPL voorschrijft. Voor de Free Hit rekent PuLP per gameweek het beste team uit binnen de verkoopwaarde plus de bank. Voor de wildcard staat erbij hoeveel punten hij oplevert in de eerste vijf gameweeks waarin hij te spelen is, en welke selectie daarbij hoort.
+
+Op 1 december 2026 staan er nog geen double of blank gameweeks in het programma. Daardoor liggen de waarden dicht bij elkaar: een Triple Captain levert per gameweek 5,1 tot 6,8 punten op. Om geen schijnzekerheid te geven, zegt de pagina "wacht" bij een chip die pas later verloopt en waarvan de periode nog geen double of blank heeft. Bij een chip die binnen acht gameweeks verloopt, geeft de pagina wel een voorstel en staat erbij welke gameweeks bijna even goed zijn.
+
+Voor Pepijn is het voorstel nu: Triple Captain van de eerste helft in GW15 op Haaland (6,0 punten), maar elke gameweek tot en met GW19 ligt binnen een half punt. Voor de chips van de tweede helft is het advies om te wachten. Een wildcard in GW20 levert naar verwachting 22,9 punten op over GW20 tot en met GW24, ten opzichte van het huidige team zonder andere transfers. Daarmee is fase 6 af.
+
+Een belangrijk aandachtspunt is dat de waarden uitgaan van het huidige team. Na elke transfer en bij elke nieuwe double of blank verandert het voorstel. De pagina moet daarom elke week opnieuw bekeken worden.
+
 ## 5. Keuzes
 
 De tabel hieronder laat zien welke keuzes er al gemaakt zijn en door wie.
@@ -216,6 +224,8 @@ De tabel hieronder laat zien welke keuzes er al gemaakt zijn en door wie.
 | "Deze gameweek" als startpagina | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Spelers als startpagina: op de telefoon wil Pepijn eerst het advies zien |
 | Captain voor de league op verwachte positie na de gameweek, met een marge van 0,03 voor toeval | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Alleen eigendom bij rivalen (veilig als je voor staat, gok als je achter staat): dat zegt niet hoeveel een keuze oplevert |
 | Rivalen houden het team van de laatste deadline | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Transfers van rivalen voorspellen: dat is giswerk, en na de deadline is hun team zichtbaar |
+| Chips plannen met het huidige team, een chip per gameweek, wildcard apart | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Ook toekomstige transfers meenemen: dat vraagt een planning over het hele seizoen die veel onzekerder is dan het voorstel zelf |
+| "Wacht" bij chips zonder bekende doubles of blanks die pas na acht gameweeks verlopen | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Altijd de hoogste gameweek voorstellen: dat geeft schijnzekerheid bij verschillen van een paar tienden |
 
 ## 6. Open punten
 
@@ -223,4 +233,5 @@ De tabel hieronder laat zien welke keuzes er al gemaakt zijn en door wie.
 - Het model zit bij spelers met een hoge voorspelling iets te hoog. Als dat bij het transferadvies in fase 3 tot verkeerde keuzes leidt, passen we de voorspelling aan voor die spelers.
 - In de test scoort de xP van FPL zelf veel lager dan het model. Het is niet zeker dat de xP-kolom in de data van vaastav de voorspelling van voor de deadline is. Die vergelijking telt daarom niet mee als bewijs.
 - De kans op 10 punten of meer is bij de meeste spelers te laag. Als dat de captainkeuze in de mini-league (fase 5) beïnvloedt, maken we de verdeling van goals breder.
+- Alle zes de fases zijn af. Pepijn bevestigt of wijzigt de keuzes die nog als "nog te bevestigen" in de tabel staan.
 - Na fase 4 kiezen we waar de tool online komt, zodat Pepijn hem op zijn telefoon kan openen zonder dat zijn laptop aan staat. Streamlit Community Cloud is gratis en een eerste optie.
