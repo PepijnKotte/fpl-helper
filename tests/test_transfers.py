@@ -89,3 +89,34 @@ def test_next_free_transfers():
     assert tr.next_free_transfers(1, 0) == 2
     assert tr.next_free_transfers(5, 0) == 5
     assert tr.next_free_transfers(2, 3) == 1
+
+
+def test_must_in_brings_in_a_player_who_is_not_the_best_buy():
+    players, squad = _setup([_player(100, "MID", 16, 50, 10.0), _player(101, "FWD", 17, 50, 3.0)])
+    option = tr.solve(players, squad, bank=0, gws=GWS, n=1, must_in={101})
+    assert option.in_ids == (101,)
+    assert players.set_index("id").at[option.out_ids[0], "position"] == "FWD"
+
+
+def test_bring_in_funds_an_expensive_player_with_a_second_transfer():
+    # The target costs 7.0 and the bank is empty: selling a 5.0 player is not enough,
+    # so he only comes in when a second transfer frees up 2.0 by buying a cheap player.
+    target = _player(100, "FWD", 16, 70, 8.0)
+    cheap = _player(101, "DEF", 17, 30, 2.0)
+    players, squad = _setup([target, cheap])
+    options = [b.option for b in tr.bring_in(players, squad, bank=0, free_transfers=2, gws=GWS, target=100)]
+    assert [o.n_transfers for o in options] == [2]
+    assert set(options[0].in_ids) == {100, 101}
+    assert options[0].hit == 0
+
+
+def test_bring_in_counts_the_hit():
+    players, squad = _setup([_player(100, "MID", 16, 50, 10.0), _player(101, "FWD", 17, 50, 3.0)])
+    found = {b.option.n_transfers: b for b in tr.bring_in(players, squad, bank=0, free_transfers=1, gws=GWS, target=101)}
+    assert found[1].option.hit == 0
+    assert found[2].option.hit == tr.HIT
+    assert set(found[2].option.in_ids) == {100, 101}
+    # 101 replaces a 2 xP starter and becomes captain: +1 as starter and +1 as captain, for two gameweeks.
+    assert found[1].option.gain == pytest.approx(4.0)
+    # With one transfer, buying 100 (10 xP) instead of 101 (3 xP) gives 7 xP more per gameweek as captain.
+    assert found[1].xp_without - found[1].option.xp == pytest.approx(2 * (8 + 8) - 4.0)

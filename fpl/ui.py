@@ -402,3 +402,20 @@ def best_squad_for(boot: Cached, fix: Cached, players: pd.DataFrame, team: MyTea
     squad = team.squad
     key = (data_version(boot, fix), tuple(zip(squad["id"], squad["sell_cost"])), team.bank, tuple(gws))
     return _best_squad(players, squad, key)
+
+
+@st.cache_data(show_spinner="Beste manier zoeken om hem te halen...")
+def _bring_in(_players: pd.DataFrame, _squad: pd.DataFrame, key: tuple) -> list:
+    _, _, bank, ft, gws, target, max_hits, keep = key
+    return tr.bring_in(_players, _squad, bank, ft, list(gws), target, max_hits, set(keep))
+
+
+def bring_in_for(boot: Cached, fix: Cached, players: pd.DataFrame, team: MyTeam, free_transfers: int,
+                 gws: list[int], target: int, max_hits: int, keep=()) -> list[tr.Option]:
+    """The ways to get target into the squad, cached per data version, squad, bank and settings."""
+    squad = team.squad
+    key = (
+        data_version(boot, fix), tuple(zip(squad["id"], squad["sell_cost"])), team.bank,
+        free_transfers, tuple(gws), target, max_hits, tuple(sorted(keep)),
+    )
+    return _bring_in(players, squad, key)

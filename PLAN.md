@@ -207,6 +207,18 @@ Voor Pepijn is het voorstel nu: Triple Captain van de eerste helft in GW15 op Ha
 
 Een belangrijk aandachtspunt is dat de waarden uitgaan van het huidige team. Na elke transfer en bij elke nieuwe double of blank verandert het voorstel. De pagina moet daarom elke week opnieuw bekeken worden.
 
+### Uitbreiding: Speler halen (7 december 2026)
+
+Op dit moment zoekt de pagina Transfers de beste transfers voor het hele team. Soms wil Pepijn juist een bepaalde speler hebben, omdat die goede fixtures krijgt of omdat zijn rivalen hem hebben. Dan wil hij weten hoe hij die speler het beste in zijn team krijgt.
+
+De pagina Speler halen zoekt een speler op naam. Je kiest vanaf welke gameweek je hem wil hebben, hoeveel gameweeks meetellen, hoeveel vrije transfers je dan hebt en hoeveel hits de tool mag nemen. De tool gebruikt dezelfde optimalisatie als bij Transfers, met een extra regel: de gekozen speler moet in de nieuwe selectie staan. Zo vindt hij ook een route met meerdere transfers. Denk aan een goedkopere verdediger kopen om geld vrij te maken voor de speler.
+
+Per aantal transfers rekent de tool eerst de beste selectie met de speler uit. Daarna trekt hij de hit eraf. Dan telt hij mee wat je aan vrije transfers voor de week erna verliest, net als bij Transfers. Als laatste rekent hij met hetzelfde aantal transfers de beste selectie zonder de speler uit. Het verschil laat zien wat het kost om voor deze speler te kiezen. Het advies bovenaan noemt de wissels en de gemiddelde verwachte punten per gameweek voor en na de transfers.
+
+De pagina is getest met het team van Pepijn voor GW15 tot en met GW19. Voor Palmer is het advies vier transfers: Virgil naar Elvedi, Rogers naar Palmer, Dewsbury-Hall naar Rudoni en Walle Egeli naar Barry. Het team gaat dan van 51,7 naar 53,3 verwachte punten per gameweek. Met vier transfers zonder Palmer haalt hij 6,3 punten meer over die vijf gameweeks. De berekening duurt ongeveer vijf seconden.
+
+Een belangrijk aandachtspunt is dat de tool bij een latere gameweek alleen de punten vanaf die gameweek telt. Wat je tot dan met je transfers doet en hoe de prijzen veranderen, rekent hij niet door. Het aantal vrije transfers vult hij in alsof je tot dan elke week je transfer bewaart.
+
 ## 5. Keuzes
 
 De tabel hieronder laat zien welke keuzes er al gemaakt zijn en door wie.
@@ -245,6 +257,9 @@ De tabel hieronder laat zien welke keuzes er al gemaakt zijn en door wie.
 | Veldweergave van je team met de shirts van FPL, als eigen Streamlit-component | Pepijn Kotte vroeg om een veld zoals op FPL-sites, Claude koos de techniek, nog te bevestigen | Claude Code-sessie, 7 december 2026 | Knoppen van Streamlit in kolommen: dan lijkt het niet op een veld en werkt het slecht op de telefoon |
 | Kans op een schorsing door gele kaarten tonen als waarschuwing, zonder aftrek in de xP | Pepijn Kotte | Claude Code-sessie, 7 december 2026 | De schorsing als aftrek in de xP verwerken: een bankspeler vangt de meeste punten op, dus de aftrek is klein en dan valt het risico niet op |
 | Bonus schatten uit de xG en xA van een speler, met 1800 minuten naar die schatting | Pepijn Kotte besloot de bonus aan te passen, op voorstel van Claude. Claude koos de variant op basis van de backtest | Claude Code-sessie, 7 december 2026 | Alleen meer minuten naar het positiegemiddelde: werkt bijna even goed, maar dan krijgt een spits met veel kansen te weinig bonus. De bonus helemaal uit xG en xA: in de test iets slechter dan een mengvorm met de eigen bonus |
+| Speler halen als eigen pagina, met de optimalisatie van Transfers en de speler als vaste regel | Pepijn Kotte vroeg om de functie, Claude koos de vorm, nog te bevestigen | Claude Code-sessie, 7 december 2026 | Een blok op de pagina Transfers: die pagina is al lang en de instellingen (speler, gameweek, hits) zijn anders |
+| Bij elke optie tonen wat dezelfde transfers zonder de speler opleveren | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 7 december 2026 | Alleen de winst ten opzichte van niets doen: dan lijkt een speler goed omdat de andere transfers in de optie veel opleveren |
+| Bij een latere gameweek alleen de punten vanaf die gameweek tellen, met vrije transfers alsof je elke week bewaart | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 7 december 2026 | De transfers tot die gameweek plannen: dat vraagt een planning over meerdere weken, en die zit bewust niet in de tool |
 
 ## 6. Open punten
 

@@ -42,13 +42,18 @@ def next_free_transfers(free_transfers: int, n: int) -> int:
     return min(max(free_transfers - n, 0) + 1, MAX_FREE_TRANSFERS)
 
 
-def _pool(players: pd.DataFrame, squad_ids: set[int], gws: list[int], exclude_in: set[int]) -> pd.DataFrame:
-    """The current squad plus the best other players per position, to keep the program small."""
+def _pool(players: pd.DataFrame, squad_ids: set[int], gws: list[int], exclude_in: set[int],
+          must_in: set[int] = frozenset()) -> pd.DataFrame:
+    """The current squad, the players that must come in and the best other players per position.
+
+    Only the best players per position are added, to keep the program small.
+    """
     xp_cols = [f"xp_{gw}" for gw in gws]
     frame = players.assign(_xp=players[xp_cols].sum(axis=1))
     others = frame[~frame["id"].isin(squad_ids) & ~frame["id"].isin(exclude_in)]
     best = others.sort_values("_xp", ascending=False).groupby("position").head(POOL_PER_POSITION)
-    return pd.concat([frame[frame["id"].isin(squad_ids)], best]).drop_duplicates("id").set_index("id")
+    fixed = frame[frame["id"].isin(squad_ids) | frame["id"].isin(must_in)]
+    return pd.concat([fixed, best]).drop_duplicates("id").set_index("id")
 
 
 def solve(
@@ -60,6 +65,7 @@ def solve(
     exclude_in: set[int] = frozenset(),
     keep: set[int] = frozenset(),
     forbid: list[tuple[int, ...]] = (),
+    must_in: set[int] = frozenset(),
 ) -> Option | None:
     """The best squad reachable with exactly n transfers, or None if there is none.
 
@@ -68,10 +74,11 @@ def solve(
     squad needs the columns id and sell_cost (tenths), players needs id, position,
     team_id, now_cost and xp_<gw> for every gameweek in gws. forbid holds earlier
     sets of incoming players that may not be chosen again (for alternatives).
+    must_in holds players that have to be in the new squad.
     """
     squad_ids = set(squad["id"])
     sell = squad.set_index("id")["sell_cost"].to_dict()
-    pool = _pool(players, squad_ids, gws, exclude_in)
+    pool = _pool(players, squad_ids, gws, exclude_in, must_in)
     ids = list(pool.index)
     new = [p for p in ids if p not in squad_ids]
     xp = {(p, gw): float(pool.at[p, f"xp_{gw}"]) for p in ids for gw in gws}
@@ -97,7 +104,7 @@ def solve(
     ) <= bank + sum(sell.values())
     if n is not None:
         prob += pulp.lpSum(x[p] for p in new) == n
-    for p in keep & squad_ids:
+    for p in (keep & squad_ids) | (must_in & set(ids)):
         prob += x[p] == 1
     for previous in forbid:
         prob += pulp.lpSum(x[p] for p in previous if p in x) <= len(previous) - 1
@@ -174,3 +181,48 @@ def alternatives(
             break
         found.append(Option(n, option.out_ids, option.in_ids, option.xp, 0, option.bank_after, option.xp - roll.xp))
     return found
+
+
+@dataclass(frozen=True)
+class BringIn:
+    option: Option
+    xp_without: float  # xP of the best squad with as many transfers but without the target
+
+
+def bring_in(
+    players: pd.DataFrame,
+    squad: pd.DataFrame,
+    bank: int,
+    free_transfers: int,
+    gws: list[int],
+    target: int,
+    max_hits: int = 1,
+    keep: set[int] = frozenset(),
+) -> list[BringIn]:
+    """The best way to get target into the squad, for 1 up to free_transfers + max_hits transfers.
+
+    Per number of transfers the best squad with target in it. The gain is the xP
+    over gws minus the xP of the current squad without transfers, minus the hit.
+    The score adds the change in saved free transfers, as in advise, so a second
+    free transfer is only used when it adds more than FT_VALUE. Sorted by score.
+
+    xp_without shows what the same number of transfers gives without the target,
+    so you see what choosing him costs compared to the best transfers.
+    """
+    roll = solve(players, squad, bank, gws, 0, keep=keep)
+    if roll is None:
+        return []
+    max_n = min(max(free_transfers, 1) + max_hits, len(squad))
+    result = []
+    for n in range(1, max_n + 1):
+        option = solve(players, squad, bank, gws, n, keep=keep, must_in={target})
+        if option is None:
+            continue
+        without = solve(players, squad, bank, gws, n, exclude_in={target}, keep=keep)
+        hit = HIT * max(0, n - free_transfers)
+        gain = option.xp - roll.xp - hit
+        ft_change = next_free_transfers(free_transfers, n) - next_free_transfers(free_transfers, 0)
+        scored = Option(n, option.out_ids, option.in_ids, option.xp, hit, option.bank_after, gain,
+                        gain + FT_VALUE * ft_change)
+        result.append(BringIn(scored, without.xp if without else option.xp))
+    return sorted(result, key=lambda b: -b.option.score)
