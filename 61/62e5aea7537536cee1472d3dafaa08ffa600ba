@@ -1,0 +1,31 @@
+PLAN.md
+  s_2c2d2091abfb33::t_48bb537ca224bf 119,121,126-127,234
+  s_2c2d2091abfb33::t_0efc57783809b2 77,233,242
+  s_bf8ac9746fe1a2::t_9aa126ac64fe78 232,243
+README.md
+  s_bf8ac9746fe1a2::t_9aa126ac64fe78 30-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6162e5aea7537536cee1472d3dafaa08ffa600ba",
+  "prompts": {},
+  "sessions": {
+    "s_2c2d2091abfb33": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b4fe074-0124-4a14-85a8-62305c4bf51c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Pepijn Kotte <pepijn.kotte@outlook.com>"
+    },
+    "s_bf8ac9746fe1a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b6d344ea-eee7-47f0-b709-1f25e65eed37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Pepijn Kotte <pepijn.kotte@outlook.com>"
+    }
+  }
+}
