@@ -70,6 +70,12 @@ class Settings:
     defcon_prior_matches: float = 4.0
     recent_matches: int = 6  # matches used for expected minutes
     minutes_half_life: float = 2.0
+    # Also a regular starter misses matches without news: a knock, rest, an early substitution.
+    # So the minutes from his recent matches are multiplied by these factors.
+    # Fitted on GW5-21 of 2025/26 and checked on GW22-38.
+    minutes_factor: float = 0.94
+    p60_factor: float = 0.92
+    p_any_factor: float = 0.95
 
 
 @dataclass
@@ -148,6 +154,16 @@ def _bonus_prior(per_player: pd.DataFrame, position_avg: pd.Series) -> pd.Series
     return prior
 
 
+def _calibrate_minutes(per_player: pd.DataFrame, settings: Settings) -> pd.DataFrame:
+    """Multiply the minutes from recent matches by the factors of Settings, and keep the originals."""
+    out = per_player.copy()
+    for column, factor in (("exp_minutes", settings.minutes_factor), ("p60", settings.p60_factor),
+                           ("p_any", settings.p_any_factor)):
+        out[f"{column}_recent"] = per_player[column]
+        out[column] = per_player[column] * factor
+    return out
+
+
 def fit_players(history: pd.DataFrame, before_gw: int, settings: Settings) -> pd.DataFrame:
     h = history.copy()
     h["w"] = _weights(h["gw"], before_gw, settings.half_life)
@@ -165,12 +181,14 @@ def fit_players(history: pd.DataFrame, before_gw: int, settings: Settings) -> pd
     m0 = settings.player_prior_minutes
     for rate in rates:
         prior = per_player["position"].map(prior90[rate])
+        per_player[f"prior_{rate}90"] = prior
         per_player[f"{rate}90"] = (per_player[rate] + prior / 90 * m0) / (per_player["minutes"] + m0) * 90
 
     # Bonus depends a lot on a few matches, so the player's own bonus is pulled towards
     # the bonus that players with his xG and xA get, with more prior minutes than the other rates.
     mb = settings.bonus_prior_minutes
     prior = _bonus_prior(per_player, prior90["bonus"])
+    per_player["prior_bonus90"] = prior
     per_player["bonus90"] = (per_player["bonus"] + prior / 90 * mb) / (per_player["minutes"] + mb) * 90
 
     # Defensive contribution: share of 60+ minute single matches that reached the threshold.
@@ -181,9 +199,10 @@ def fit_players(history: pd.DataFrame, before_gw: int, settings: Settings) -> pd
     trials = single60["w"].groupby(single60["player_id"]).sum()
     kd = settings.defcon_prior_matches
     position_prior = per_player["position"].map(prior_hit).fillna(0.0)
-    per_player["defcon_rate"] = (hits.reindex(per_player.index).fillna(0) + position_prior * kd) / (
-        trials.reindex(per_player.index).fillna(0) + kd
-    )
+    per_player["defcon_hits"] = hits.reindex(per_player.index).fillna(0)
+    per_player["defcon_matches"] = trials.reindex(per_player.index).fillna(0)
+    per_player["prior_defcon_rate"] = position_prior
+    per_player["defcon_rate"] = (per_player["defcon_hits"] + position_prior * kd) / (per_player["defcon_matches"] + kd)
 
     # Expected minutes from the most recent matches, latest counts most.
     recent = h.sort_values("gw").groupby("player_id").tail(settings.recent_matches).copy()
@@ -194,9 +213,14 @@ def fit_players(history: pd.DataFrame, before_gw: int, settings: Settings) -> pd
     per_player["exp_minutes"] = (recent["mins"] * recent["rw"]).groupby(recent["player_id"]).sum() / rw_sum
     per_player["p60"] = ((recent["mins"] >= 60) * recent["rw"]).groupby(recent["player_id"]).sum() / rw_sum
     per_player["p_any"] = ((recent["mins"] > 0) * recent["rw"]).groupby(recent["player_id"]).sum() / rw_sum
+    per_player = _calibrate_minutes(per_player, settings)
 
     keep = ["team_id", "position", *[f"{r}90" for r in rates], "defcon_rate", "exp_minutes", "p60", "p_any"]
-    return per_player[keep]
+    # The numbers behind the rates, for the explanation per player in the app.
+    per_player = per_player.rename(columns={c: f"w_{c}" for c in ["minutes", *rates]})
+    explain = [*[f"w_{c}" for c in ["minutes", *rates]], *[f"prior_{r}90" for r in rates], "defcon_hits",
+               "defcon_matches", "prior_defcon_rate", "exp_minutes_recent", "p60_recent", "p_any_recent"]
+    return per_player[keep + explain]
 
 
 def fit(history: pd.DataFrame, before_gw: int, scoring: Scoring | None = None, settings: Settings | None = None) -> Model:
@@ -343,12 +367,17 @@ def availability(bootstrap: dict, events: list[int]) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["player_id", "gw", "factor"])
 
 
+def season_model(bootstrap: dict, fixtures: list[dict], lives: dict[int, dict], first_event: int) -> tuple[pd.DataFrame, Model]:
+    """The history of this season so far and the model fitted on it, for predictions from first_event."""
+    history = from_live(bootstrap, fixtures, lives)
+    return history, fit(history, before_gw=first_event, scoring=Scoring.from_bootstrap(bootstrap))
+
+
 def season_predictions(bootstrap: dict, fixtures: list[dict], lives: dict[int, dict], events: list[int]) -> pd.DataFrame:
     """Fit the model on this season so far and predict every match in the given gameweeks."""
     if not events:
         return pd.DataFrame(columns=MATCH_COLUMNS)
-    history = from_live(bootstrap, fixtures, lives)
-    model = fit(history, before_gw=events[0], scoring=Scoring.from_bootstrap(bootstrap))
+    _, model = season_model(bootstrap, fixtures, lives, events[0])
     return predict_matches(model, upcoming_matches(bootstrap, fixtures, events), availability(bootstrap, events))
 
 

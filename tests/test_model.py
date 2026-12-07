@@ -82,7 +82,9 @@ def test_fit_rates_strong_attack_and_weak_defence():
     model = fit(_history(), before_gw=9)
     assert model.attack[1] > 1 > model.attack[2]
     assert model.defence[2] > 1 > model.defence[1]
-    assert model.players.loc[10, "p60"] == pytest.approx(1.0)
+    # Always 90 minutes in his recent matches, times the chance he still misses a match without news.
+    assert model.players.loc[10, "p60_recent"] == pytest.approx(1.0)
+    assert model.players.loc[10, "p60"] == pytest.approx(0.92)
 
 
 def test_predict_home_beats_away():
