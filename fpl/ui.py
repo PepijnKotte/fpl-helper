@@ -11,6 +11,7 @@ from fpl.config import DATA_DIR
 from fpl.api import FplNotFound, FplUnavailable
 from fpl.config import load_config
 from fpl.fixtures import current_event_id, next_event_id, upcoming_events
+from fpl import saves as sv
 from fpl import transfers as tr
 from fpl.cards import suspension_risk
 from fpl.chips import chip_values
@@ -419,3 +420,29 @@ def bring_in_for(boot: Cached, fix: Cached, players: pd.DataFrame, team: MyTeam,
         free_transfers, tuple(gws), target, max_hits, tuple(sorted(keep)),
     )
     return _bring_in(players, squad, key)
+
+
+def save_store() -> "sv.LocalStore | sv.GistStore":
+    """Where saved teams live: a private Gist if a GitHub token is set in the secrets, else a local file."""
+    try:
+        token = st.secrets.get("github_token")
+        gist_id = st.secrets.get("saves_gist_id")
+    except FileNotFoundError:  # no secrets.toml
+        token = gist_id = None
+    if token:
+        return sv.GistStore(token, gist_id)
+    return sv.LocalStore(DATA_DIR / "saved_teams.json")
+
+
+def saved_teams(reload: bool = False) -> list["sv.SavedTeam"]:
+    """The saved teams, read once per session and again after a change."""
+    if reload or "saved_teams" not in st.session_state:
+        store = st.session_state.setdefault("save_store", save_store())
+        st.session_state["saved_teams"] = store.load()
+    return st.session_state["saved_teams"]
+
+
+def write_saved_teams(teams: list["sv.SavedTeam"]) -> None:
+    store = st.session_state.setdefault("save_store", save_store())
+    store.save_all(teams)
+    st.session_state["saved_teams"] = list(teams)

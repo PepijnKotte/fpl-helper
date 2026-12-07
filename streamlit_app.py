@@ -13,6 +13,7 @@ page = st.navigation(
         st.Page("app_pages/mijn_team.py", title="Mijn team", icon=":material/shield:"),
         st.Page("app_pages/transfers.py", title="Transfers", icon=":material/swap_horiz:"),
         st.Page("app_pages/speler_halen.py", title="Speler halen", icon=":material/person_search:"),
+        st.Page("app_pages/opgeslagen_teams.py", title="Opgeslagen teams", icon=":material/bookmarks:"),
         st.Page("app_pages/mini_league.py", title="Mini-league", icon=":material/leaderboard:"),
         st.Page("app_pages/chips.py", title="Chips", icon=":material/style:"),
     ]

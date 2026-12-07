@@ -78,6 +78,7 @@ fpl-helper/
 │   ├── explain.py     # de getallen achter de xP van een speler
 │   ├── player_view.py # venster met de uitleg van de xP per speler
 │   ├── pitch.py       # je team op een veld, klikbaar per speler
+│   ├── saves.py       # opgeslagen teams: opslaan in een Gist en punten tellen
 │   └── backtest.py    # model testen op vorige seizoenen (fase 2)
 ├── app_pages/         # Streamlit-pagina's
 ├── tests/
@@ -219,6 +220,22 @@ De pagina is getest met het team van Pepijn voor GW15 tot en met GW19. Voor Palm
 
 Een belangrijk aandachtspunt is dat de tool bij een latere gameweek alleen de punten vanaf die gameweek telt. Wat je tot dan met je transfers doet en hoe de prijzen veranderen, rekent hij niet door. Het aantal vrije transfers vult hij in alsof je tot dan elke week je transfer bewaart.
 
+### Uitbreiding: Opgeslagen teams (7 december 2026)
+
+Als Pepijn veel transfers kan doen of een wildcard speelt, twijfelt hij vaak tussen een paar teams. Achteraf weet hij niet of een ander team beter was geweest. Daarom kan hij nu een team bouwen en opslaan, en later zien hoeveel punten het had gehaald.
+
+Op de pagina Opgeslagen teams begint het bouwen met het huidige team van Pepijn. Met een knop zet de tool het beste wildcardteam voor de komende vijf gameweeks klaar, met dezelfde optimalisatie als op de pagina Chips. Daarna past hij per positie spelers aan. De pagina controleert het budget, dubbele spelers en de regel van maximaal drie spelers per club. De tool stelt de basiself en de captain voor op de xP van de volgende gameweek, en die kan hij aanpassen.
+
+Om een eerlijke vergelijking te maken is er gekozen om een opgeslagen team nooit te wisselen. Het houdt elke gameweek dezelfde opstelling, captain en vice-captain. Wel krijgt het de automatische wissels van FPL. Eerst vervangt de reservekeeper de keeper als die niet speelde. Daarna vervangt elke bankspeler die wel speelde, in de volgorde van de bank, de eerste basisspeler zonder minuten, zolang de opstelling geldig blijft. Als laatste krijgt de vice-captain de dubbele punten als de captain niet speelde. Alleen gameweeks die klaar zijn tellen mee.
+
+Het overzicht laat per opgeslagen team de punten sinds het opslaan zien, naast de punten van het echte team van Pepijn in dezelfde gameweeks. Die echte punten zijn zijn punten in FPL, met zijn chips en min zijn hits. Per team staan ook de punten per gameweek, het verschil, een grafiek en de punten per speler.
+
+De telling is getest met het echte team van Pepijn in GW7 tot en met GW14. Daarvoor zijn de automatische wissels van FPL eerst teruggedraaid. De tool rekende elke gameweek precies dezelfde punten uit als FPL, ook in GW8 en GW13, waar FPL een speler automatisch wisselde.
+
+De teams staan in een JSON-bestand in een private Gist op het GitHub-account van Pepijn. Dat is nodig omdat Streamlit Community Cloud de bestanden van de app wist bij elke herstart. Zonder token in de secrets bewaart de tool de teams lokaal in `data/saved_teams.json`. Hoe je het token instelt staat in de README.
+
+Een belangrijk aandachtspunt is dat een team dat lang geleden is opgeslagen, steeds minder zegt. Het echte team wisselt elke week en kiest elke week een nieuwe captain, het opgeslagen team niet. Een vergelijking over twee tot vijf gameweeks, zoals na een wildcard, zegt daarom het meest.
+
 ## 5. Keuzes
 
 De tabel hieronder laat zien welke keuzes er al gemaakt zijn en door wie.
@@ -260,6 +277,11 @@ De tabel hieronder laat zien welke keuzes er al gemaakt zijn en door wie.
 | Speler halen als eigen pagina, met de optimalisatie van Transfers en de speler als vaste regel | Pepijn Kotte vroeg om de functie, Claude koos de vorm, nog te bevestigen | Claude Code-sessie, 7 december 2026 | Een blok op de pagina Transfers: die pagina is al lang en de instellingen (speler, gameweek, hits) zijn anders |
 | Bij elke optie tonen wat dezelfde transfers zonder de speler opleveren | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 7 december 2026 | Alleen de winst ten opzichte van niets doen: dan lijkt een speler goed omdat de andere transfers in de optie veel opleveren |
 | Bij een latere gameweek alleen de punten vanaf die gameweek tellen, met vrije transfers alsof je elke week bewaart | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 7 december 2026 | De transfers tot die gameweek plannen: dat vraagt een planning over meerdere weken, en die zit bewust niet in de tool |
+| Opgeslagen teams in een private GitHub Gist, lokaal in een JSON-bestand als er geen token is | Pepijn Kotte, op voorstel van Claude | Claude Code-sessie, 7 december 2026 | Een gratis Postgres-database (Supabase of Neon): vraagt een account bij een externe dienst. Alleen lokaal: online verdwijnen de teams bij elke herstart |
+| Een opgeslagen team houdt dezelfde opstelling en captain, met de automatische wissels van FPL | Pepijn Kotte, op voorstel van Claude | Claude Code-sessie, 7 december 2026 | Elke gameweek de beste elf achteraf: dan is het opgeslagen team altijd te gunstig, omdat het echte team vooraf moet kiezen |
+| Bouwen vanuit het eigen team, met een knop voor het beste wildcardteam | Pepijn Kotte, op voorstel van Claude | Claude Code-sessie, 7 december 2026 | Alleen wisselen vanuit het eigen team: geen goed startpunt bij een wildcard. Een leeg team: vijftien spelers kiezen kost te veel tijd |
+| Eigen punten met chips en min hits, het opgeslagen team zonder hits | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 7 december 2026 | Ook hits aftrekken bij het opgeslagen team: bij een wildcard kosten de transfers niets, en de tool weet niet of hij als wildcard bedoeld is |
+| De Gist wordt gevonden op de bestandsnaam en bij het eerste opslaan aangemaakt | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 7 december 2026 | Het ID van de Gist verplicht in de secrets: een extra stap bij het instellen |
 
 ## 6. Open punten
 
