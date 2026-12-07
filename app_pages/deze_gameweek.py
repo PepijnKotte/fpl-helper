@@ -117,7 +117,8 @@ def player_line(pid: int) -> str:
     role = " (C)" if pid == cap else " (VC)" if pid == vice else ""
     fixture = p["next_fixtures"].split(", ")[0]
     warning = " ⚠️" if p["status"] != "Beschikbaar" else ""
-    return f"**{p['name']}**{role}{warning} · {fixture} · {p['xp_next']:.1f}"
+    card = " 🟨" if p["cards_needed"] == 1 else ""
+    return f"**{p['name']}**{role}{warning}{card} · {fixture} · {p['xp_next']:.1f}"
 
 
 for position in lu.POSITION_ORDER:
@@ -125,6 +126,8 @@ for position in lu.POSITION_ORDER:
     st.markdown(f"**{position}**  \n" + "  \n".join(player_line(p) for p in ids))
 
 st.markdown("**Bank**  \n" + "  \n".join(f"{i + 1}. {player_line(p)}" for i, p in enumerate(lineup.bench)))
+if ui.card_warnings(by_id.loc[squad_ids]):
+    st.caption("🟨 Nog een gele kaart en hij is een wedstrijd geschorst. Zie Mijn team voor de kans daarop.")
 
 # 4. What to change compared to the last deadline
 current_starters = set(team.squad.loc[~team.squad["bench"], "id"])

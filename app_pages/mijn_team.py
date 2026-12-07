@@ -50,8 +50,11 @@ st.caption(
 
 squad_columns = [
     "role", "name", "position", "team", "xp_next", "xp_total", "price", "purchase_price", "sell_price",
-    "total_points", "form", "xgi90", "next_fixtures", "status", "news",
+    "total_points", "form", "xgi90", "next_fixtures", "yellow_cards", "ban_risk", "status", "news",
 ]
+warnings = ui.card_warnings(squad)
+if warnings:
+    st.warning("  \n".join(warnings))
 st.markdown("#### Basis")
 st.dataframe(
     squad[~squad["bench"]], column_order=squad_columns, column_config=ui.player_columns(next_gw=upcoming),

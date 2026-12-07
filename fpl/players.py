@@ -54,6 +54,7 @@ def players_frame(bootstrap: dict, fixtures: list[dict], horizon: int = 5) -> pd
                 "points_per_m": round(p["total_points"] / price, 1) if price else None,
                 "selected": _num(p["selected_by_percent"]),
                 "ep_next": _num(p["ep_next"]),
+                "yellow_cards": p["yellow_cards"],
                 "status": STATUS.get(p["status"], p["status"]),
                 "chance": p["chance_of_playing_next_round"],
                 "news": p["news"],

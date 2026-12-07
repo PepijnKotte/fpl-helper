@@ -48,7 +48,7 @@ st.dataframe(
     column_order=[
         "name", "team", "position", "price", "xp_next", "xp_total", "total_points", "form", "ep_next", "minutes",
         "xg", "xa", "xgi", "xgi90", "defcon90", "points_per_m", "selected",
-        "next_fixtures", "fdr_avg", "n_fixtures", "status", "news",
+        "next_fixtures", "fdr_avg", "n_fixtures", "yellow_cards", "ban_risk", "status", "news",
     ],
     column_config=ui.player_columns(next_gw=next_event_id(boot.data)),
     hide_index=True,

@@ -12,6 +12,7 @@ from fpl.api import FplNotFound, FplUnavailable
 from fpl.config import load_config
 from fpl.fixtures import current_event_id, next_event_id, upcoming_events
 from fpl import transfers as tr
+from fpl.cards import suspension_risk
 from fpl.chips import chip_values
 from fpl.model import Scoring, season_predictions, wide_xp
 from fpl.players import players_frame
@@ -106,12 +107,15 @@ def matches(_bootstrap: dict, _fixtures: list, _lives: dict, version: tuple, hor
 
 @st.cache_data(show_spinner=False)
 def players(_bootstrap: dict, _fixtures: list, _lives: dict, version: tuple, horizon: int = 5) -> pd.DataFrame:
-    """Players with stats, fixtures and xP. Cached per version, so it is only rebuilt after new data."""
+    """Players with stats, fixtures, xP and suspension risk. Cached per version, so it is only rebuilt after new data."""
     frame = players_frame(_bootstrap, _fixtures, horizon)
-    xp = wide_xp(matches(_bootstrap, _fixtures, _lives, version, horizon), upcoming_events(_bootstrap, horizon))
+    predicted = matches(_bootstrap, _fixtures, _lives, version, horizon)
+    xp = wide_xp(predicted, upcoming_events(_bootstrap, horizon))
     frame = frame.merge(xp, left_on="id", right_on="player_id", how="left").drop(columns="player_id")
     xp_columns = [c for c in xp.columns if c.startswith("xp_")]
     frame[xp_columns] = frame[xp_columns].fillna(0.0)
+    risk = suspension_risk(_bootstrap, _fixtures, predicted, Scoring.from_bootstrap(_bootstrap).yellow)
+    frame = frame.merge(risk, left_on="id", right_on="player_id", how="left").drop(columns="player_id")
     return frame.sort_values("xp_total", ascending=False).reset_index(drop=True)
 
 
@@ -239,9 +243,25 @@ def player_columns(horizon: int = 5, next_gw: int | None = None) -> dict:
         "next_fixtures": cc.TextColumn(f"Komende {horizon}", width="large"),
         "fdr_avg": cc.NumberColumn(f"FDR {horizon}", format="%.2f", help="Gemiddelde moeilijkheid, 1 is makkelijk en 5 is moeilijk"),
         "n_fixtures": cc.NumberColumn("Wedstr.", help=f"Aantal wedstrijden in de komende {horizon} gameweeks"),
+        "yellow_cards": cc.NumberColumn("Geel", help="Gele kaarten in de competitie dit seizoen"),
+        "ban_risk": cc.NumberColumn(
+            "Schorsing", format="percent",
+            help="Kans dat hij de gele kaarten haalt voor een schorsing van een wedstrijd: vijf in de eerste 19 "
+            "wedstrijden van zijn club. Leeg als hij er nog meer dan twee nodig heeft. De xP rekent hier niet mee.",
+        ),
         "status": cc.TextColumn("Status"),
         "news": cc.TextColumn("Nieuws", width="large"),
     }
+
+
+def card_warnings(players: pd.DataFrame) -> list[str]:
+    """A line per player who is one yellow card away from a ban."""
+    one_away = players[players["cards_needed"] == 1].sort_values("ban_risk", ascending=False)
+    return [
+        f"**{p['name']}** staat op {p['yellow_cards']} gele kaarten. Nog een gele kaart tot en met "
+        f"GW{int(p['ban_deadline_gw'])} en hij mist de wedstrijd daarna ({p['ban_risk']:.0%} kans)."
+        for _, p in one_away.iterrows()
+    ]
 
 
 def require_team(bootstrap: dict, players: pd.DataFrame) -> MyTeam:
