@@ -10,6 +10,8 @@ from fpl import transfers as tr
 from fpl import ui
 from fpl.fixtures import next_event_id, upcoming_events
 from fpl.model import Scoring
+from fpl.pitch import pitch
+from fpl.player_view import show_player
 
 HORIZON = 5
 
@@ -109,25 +111,19 @@ with st.expander("Andere kandidaten"):
 
 # 3. Lineup
 st.subheader(f"Opstelling {lineup.formation}")
-st.caption(f"{lineup.xp:.1f} xP voor je elf plus de captain")
-
-
-def player_line(pid: int) -> str:
-    p = by_id.loc[pid]
-    role = " (C)" if pid == cap else " (VC)" if pid == vice else ""
-    fixture = p["next_fixtures"].split(", ")[0]
-    warning = " ⚠️" if p["status"] != "Beschikbaar" else ""
-    card = " 🟨" if p["cards_needed"] == 1 else ""
-    return f"**{p['name']}**{role}{warning}{card} · {fixture} · {p['xp_next']:.1f}"
-
-
-for position in lu.POSITION_ORDER:
-    ids = [p for p in lineup.starters if by_id.at[p, "position"] == position]
-    st.markdown(f"**{position}**  \n" + "  \n".join(player_line(p) for p in ids))
-
-st.markdown("**Bank**  \n" + "  \n".join(f"{i + 1}. {player_line(p)}" for i, p in enumerate(lineup.bench)))
-if ui.card_warnings(by_id.loc[squad_ids]):
-    st.caption("🟨 Nog een gele kaart en hij is een wedstrijd geschorst. Zie Mijn team voor de kans daarop.")
+planned = best if (with_transfers and best) else None
+bank_after = planned.bank_after if planned else team.bank
+clicked = pitch(
+    bootstrap, players, lineup.starters, lineup.bench, cap, vice,
+    title=f"GAMEWEEK {upcoming}",
+    stats=[("Transfers", f"{planned.n_transfers if planned else 0} / {team.free_transfers}"),
+           ("Kosten", f"{planned.hit if planned else 0} pnt"), ("Bank", f"£{bank_after / 10:.1f}m"),
+           ("xP", f"{lineup.xp:.1f}")],
+    key="pitch_deze_gameweek",
+)
+if clicked:
+    show_player(int(clicked))
+st.caption("De xP is voor je elf plus de captain. De bank staat in de volgorde waarin FPL wisselt.")
 
 # 4. What to change compared to the last deadline
 current_starters = set(team.squad.loc[~team.squad["bench"], "id"])

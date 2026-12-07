@@ -20,6 +20,19 @@ def _num(value) -> float | None:
     return float(value)
 
 
+SET_PIECES = [
+    ("penalties_order", "penalty's"),
+    ("direct_freekicks_order", "vrije trappen"),
+    ("corners_and_indirect_freekicks_order", "corners"),
+]
+
+
+def set_pieces(player: dict) -> str:
+    """Which set pieces he takes, as FPL lists them: "1e penalty's, 2e corners". Empty if none."""
+    parts = [f"{player[key]}e {label}" for key, label in SET_PIECES if player.get(key)]
+    return ", ".join(parts)
+
+
 def players_frame(bootstrap: dict, fixtures: list[dict], horizon: int = 5) -> pd.DataFrame:
     teams = {team["id"]: team["short_name"] for team in bootstrap["teams"]}
     positions = {t["id"]: t["singular_name_short"] for t in bootstrap["element_types"]}
@@ -55,6 +68,8 @@ def players_frame(bootstrap: dict, fixtures: list[dict], horizon: int = 5) -> pd
                 "selected": _num(p["selected_by_percent"]),
                 "ep_next": _num(p["ep_next"]),
                 "yellow_cards": p["yellow_cards"],
+                "penalty_order": p.get("penalties_order"),
+                "set_pieces": set_pieces(p),
                 "status": STATUS.get(p["status"], p["status"]),
                 "chance": p["chance_of_playing_next_round"],
                 "news": p["news"],

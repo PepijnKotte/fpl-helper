@@ -3,6 +3,8 @@ import streamlit as st
 from fpl import team as t
 from fpl import ui
 from fpl.fixtures import next_event_id
+from fpl.pitch import pitch
+from fpl.player_view import player_table, show_player
 
 boot, fix = ui.general()
 bootstrap = boot.data
@@ -55,16 +57,30 @@ squad_columns = [
 warnings = ui.card_warnings(squad)
 if warnings:
     st.warning("  \n".join(warnings))
-st.markdown("#### Basis")
-st.dataframe(
-    squad[~squad["bench"]], column_order=squad_columns, column_config=ui.player_columns(next_gw=upcoming),
-    hide_index=True, width="stretch",
-)
-st.markdown("#### Bank")
-st.dataframe(
-    squad[squad["bench"]], column_order=squad_columns, column_config=ui.player_columns(next_gw=upcoming),
-    hide_index=True, width="stretch",
-)
+
+view = st.segmented_control("Weergave", ["Veld", "Lijst"], default="Veld", key="team_view", label_visibility="collapsed")
+starters = squad[~squad["bench"]]
+bench_ids = squad[squad["bench"]].sort_values("slot")["id"].tolist()
+if view == "Lijst":
+    st.markdown("#### Basis")
+    player_table(starters, "team_basis", squad_columns, ui.player_columns(next_gw=upcoming))
+    st.markdown("#### Bank")
+    player_table(squad[squad["bench"]], "team_bank", squad_columns, ui.player_columns(next_gw=upcoming))
+else:
+    roles = squad.set_index("id")["role"]
+    captain = next((i for i, r in roles.items() if r == "C"), None)
+    vice = next((i for i, r in roles.items() if r == "VC"), None)
+    team_xp = starters["xp_next"].sum() + (starters.set_index("id").at[captain, "xp_next"] if captain in starters["id"].values else 0)
+    clicked = pitch(
+        bootstrap, players, starters["id"].tolist(), bench_ids, captain, vice,
+        title=f"JE TEAM · xP VOOR GW{upcoming}" if upcoming else "JE TEAM",
+        stats=[("Vrije transfers", str(free_transfers)), ("Bank", f"£{bank / 10:.1f}m"),
+               ("Waarde", f"£{sell_value:.1f}m"), ("xP", f"{team_xp:.1f}")],
+        key="pitch_mijn_team",
+    )
+    if clicked:
+        show_player(int(clicked))
+    st.caption("Dit is je opstelling en captain zoals je die bij de deadline koos. De xP is voor je elf plus je captain.")
 
 st.markdown("#### Vervanger zoeken")
 by_id = squad.set_index("id")

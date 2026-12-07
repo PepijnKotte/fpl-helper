@@ -4,6 +4,7 @@ import streamlit as st
 
 from fpl import ui
 from fpl.fixtures import next_event_id
+from fpl.player_view import player_table
 
 
 def _plain(text: str) -> str:
@@ -41,17 +42,16 @@ if search:
 
 st.caption(
     f"{len(view)} spelers, gesorteerd op verwachte punten (xP) in de komende vijf gameweeks. "
-    "Klik op een kolomkop om anders te sorteren."
+    "Klik op een kolomkop om anders te sorteren. Klik op Uitleg om te zien hoe zijn xP tot stand komt."
 )
-st.dataframe(
+player_table(
     view,
+    key="spelers_uitleg",
     column_order=[
         "name", "team", "position", "price", "xp_next", "xp_total", "total_points", "form", "ep_next", "minutes",
         "xg", "xa", "xgi", "xgi90", "defcon90", "points_per_m", "selected",
-        "next_fixtures", "fdr_avg", "n_fixtures", "yellow_cards", "ban_risk", "status", "news",
+        "next_fixtures", "fdr_avg", "n_fixtures", "yellow_cards", "ban_risk", "set_pieces", "status", "news",
     ],
     column_config=ui.player_columns(next_gw=next_event_id(boot.data)),
-    hide_index=True,
-    width="stretch",
     height=600,
 )

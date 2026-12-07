@@ -14,7 +14,7 @@ from fpl.fixtures import current_event_id, next_event_id, upcoming_events
 from fpl import transfers as tr
 from fpl.cards import suspension_risk
 from fpl.chips import chip_values
-from fpl.model import Scoring, season_predictions, wide_xp
+from fpl.model import Model, Scoring, availability, predict_matches, season_model, upcoming_matches, wide_xp
 from fpl.players import players_frame
 from fpl.store import Cached, Store
 from fpl.league import Manager, captain_options, normalised_picks, ownership, recommend_captain
@@ -99,10 +99,21 @@ def load_team(key: str, fetcher) -> dict | list:
     return cached.data
 
 
+@st.cache_data(show_spinner="Puntenmodel bijwerken...")
+def season_fit(_bootstrap: dict, _fixtures: list, _lives: dict, version: tuple, first_event: int) -> tuple[pd.DataFrame, Model]:
+    """This season's history and the model fitted on it. Cached per version (the fetch times)."""
+    return season_model(_bootstrap, _fixtures, _lives, first_event)
+
+
 @st.cache_data(show_spinner="Verwachte punten berekenen...")
 def matches(_bootstrap: dict, _fixtures: list, _lives: dict, version: tuple, horizon: int = 5) -> pd.DataFrame:
     """The model's prediction per player per match. Cached per version (the fetch times)."""
-    return season_predictions(_bootstrap, _fixtures, _lives, upcoming_events(_bootstrap, horizon))
+    events = upcoming_events(_bootstrap, horizon)
+    if not events:
+        return predict_matches(Model(0, 1, {}, {}, pd.DataFrame(), Scoring()), pd.DataFrame())
+    _, model = season_fit(_bootstrap, _fixtures, _lives, version, events[0])
+    upcoming = upcoming_matches(_bootstrap, _fixtures, events)
+    return predict_matches(model, upcoming, availability(_bootstrap, events))
 
 
 @st.cache_data(show_spinner=False)
@@ -249,6 +260,7 @@ def player_columns(horizon: int = 5, next_gw: int | None = None) -> dict:
             help="Kans dat hij de gele kaarten haalt voor een schorsing van een wedstrijd: vijf in de eerste 19 "
             "wedstrijden van zijn club. Leeg als hij er nog meer dan twee nodig heeft. De xP rekent hier niet mee.",
         ),
+        "set_pieces": cc.TextColumn("Spelhervattingen", help="Welke spelhervattingen hij neemt volgens FPL. 1e is de eerste nemer."),
         "status": cc.TextColumn("Status"),
         "news": cc.TextColumn("Nieuws", width="large"),
     }
