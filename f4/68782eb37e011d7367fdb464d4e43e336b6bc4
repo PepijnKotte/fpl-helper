@@ -1,0 +1,22 @@
+fpl/model.py
+  s_2c2d2091abfb33::t_2640b1d7d31f67 33,69,131-150,170-174
+  s_2c2d2091abfb33::t_1e80bbac0dd848 175
+tests/test_model.py
+  s_2c2d2091abfb33::t_0e9ed44b0d38b1 124-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f468782eb37e011d7367fdb464d4e43e336b6bc4",
+  "prompts": {},
+  "sessions": {
+    "s_2c2d2091abfb33": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b4fe074-0124-4a14-85a8-62305c4bf51c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Pepijn Kotte <pepijn.kotte@outlook.com>"
+    }
+  }
+}
