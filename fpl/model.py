@@ -30,6 +30,7 @@ DEFCON_THRESHOLD = {"DEF": 10, "MID": 12, "FWD": 12}  # not in game_config, chec
 SAVES_PER_POINT = 3
 DEFAULT_AVG_XG = 1.35
 DEFAULT_HOME_FACTOR = 1.08
+BONUS_FIT_MIN_PLAYERS = 10
 
 
 @dataclass(frozen=True)
@@ -65,6 +66,7 @@ class Settings:
     half_life: float = 8.0  # after this many gameweeks a match counts half
     team_prior_matches: float = 4.0  # pulls team ratings towards average early in the season
     player_prior_minutes: float = 360.0  # pulls player rates towards the position average
+    bonus_prior_minutes: float = 1800.0  # bonus is noisy: pulled harder towards what his xG and xA suggest
     defcon_prior_matches: float = 4.0
     recent_matches: int = 6  # matches used for expected minutes
     minutes_half_life: float = 2.0
@@ -126,6 +128,26 @@ def fit_teams(history: pd.DataFrame, before_gw: int, settings: Settings) -> tupl
     return avg, home_factor, attack.to_dict(), defence.to_dict()
 
 
+def _bonus_prior(per_player: pd.DataFrame, position_avg: pd.Series) -> pd.Series:
+    """Expected bonus per 90 from xG and xA per 90: a least squares fit per position, weighted by minutes.
+
+    The fit uses each player's own rates, the prediction the rates pulled towards the
+    position average (xg90, xa90). With too few players it falls back to the position average.
+    """
+    prior = per_player["position"].map(position_avg).astype(float)
+    for position, group in per_player.groupby("position"):
+        fitted = group[group["minutes"] > 90]
+        if len(fitted) < BONUS_FIT_MIN_PLAYERS:
+            continue
+        minutes = fitted["minutes"].to_numpy(dtype=float)
+        x = np.c_[np.ones(len(fitted)), fitted["xg"] / minutes * 90, fitted["xa"] / minutes * 90]
+        y = (fitted["bonus"] / minutes * 90).to_numpy(dtype=float)
+        weight = np.sqrt(minutes)
+        beta = np.linalg.lstsq(x * weight[:, None], y * weight, rcond=None)[0]
+        prior[group.index] = np.clip(beta[0] + beta[1] * group["xg90"] + beta[2] * group["xa90"], 0.0, None)
+    return prior
+
+
 def fit_players(history: pd.DataFrame, before_gw: int, settings: Settings) -> pd.DataFrame:
     h = history.copy()
     h["w"] = _weights(h["gw"], before_gw, settings.half_life)
@@ -144,6 +166,12 @@ def fit_players(history: pd.DataFrame, before_gw: int, settings: Settings) -> pd
     for rate in rates:
         prior = per_player["position"].map(prior90[rate])
         per_player[f"{rate}90"] = (per_player[rate] + prior / 90 * m0) / (per_player["minutes"] + m0) * 90
+
+    # Bonus depends a lot on a few matches, so the player's own bonus is pulled towards
+    # the bonus that players with his xG and xA get, with more prior minutes than the other rates.
+    mb = settings.bonus_prior_minutes
+    prior = _bonus_prior(per_player, prior90["bonus"])
+    per_player["bonus90"] = (per_player["bonus"] + prior / 90 * mb) / (per_player["minutes"] + mb) * 90
 
     # Defensive contribution: share of 60+ minute single matches that reached the threshold.
     single60 = h[(h["n_fixtures"] == 1) & (h["minutes"] >= 60) & h["position"].isin(DEFCON_THRESHOLD)].copy()

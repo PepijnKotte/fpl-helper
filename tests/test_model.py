@@ -121,3 +121,37 @@ def test_scoring_from_bootstrap():
     }}})
     assert scoring.goals["GKP"] == 10
     assert scoring.defcon["DEF"] == 2
+
+
+def _forwards(lucky_bonus: int):
+    """Twelve forwards on team 1 whose bonus follows their xG, plus player 99 with little xG.
+
+    Player 99 gets lucky_bonus bonus points in total, spread over the first matches.
+    """
+    rows = []
+    for gw in range(1, 9):
+        for i in range(12):
+            xg = 0.1 * (i + 1)
+            rows.append({"player_id": i, "team_id": 1, "position": "FWD", "gw": gw, "n_fixtures": 1,
+                         "opponent_id": 2, "home": True, "minutes": 90, "goals": 0, "assists": 0, "xg": xg,
+                         "xa": 0.0, "xgc": 1.0, "saves": 0, "bonus": round(xg * 2) if gw % 2 else 0,
+                         "defcon": 0, "yellow": 0, "total_points": 2})
+        rows.append({"player_id": 99, "team_id": 1, "position": "FWD", "gw": gw, "n_fixtures": 1,
+                     "opponent_id": 2, "home": True, "minutes": 90, "goals": 0, "assists": 0, "xg": 0.1,
+                     "xa": 0.0, "xgc": 1.0, "saves": 0, "bonus": 3 if gw <= lucky_bonus // 3 else 0,
+                     "defcon": 0, "yellow": 0, "total_points": 2})
+    frame = pd.DataFrame(rows)
+    frame["opponent_id"] = frame["opponent_id"].astype("Int64")
+    frame["home"] = frame["home"].astype("boolean")
+    return frame
+
+
+def test_lucky_bonus_is_pulled_towards_bonus_from_xg():
+    players = fit(_forwards(lucky_bonus=12), before_gw=9).players
+    lucky, average = players.loc[99, "bonus90"], players.loc[5, "bonus90"]
+    raw = 12 / 8  # bonus per match he actually got
+    # Most of his lucky bonus disappears, because players with his xG hardly get bonus.
+    assert lucky < raw / 2
+    # A player with more xG still gets more bonus than a player with little xG.
+    assert players.loc[11, "bonus90"] > players.loc[0, "bonus90"]
+    assert average > 0
