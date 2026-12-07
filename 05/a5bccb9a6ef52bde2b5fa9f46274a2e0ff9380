@@ -1,0 +1,19 @@
+PLAN.md
+  s_2c2d2091abfb33::t_1fc98aa47107d8 78-80,122,124,131-134,240-245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "05a5bccb9a6ef52bde2b5fa9f46274a2e0ff9380",
+  "prompts": {},
+  "sessions": {
+    "s_2c2d2091abfb33": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b4fe074-0124-4a14-85a8-62305c4bf51c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Pepijn Kotte <pepijn.kotte@outlook.com>"
+    }
+  }
+}
