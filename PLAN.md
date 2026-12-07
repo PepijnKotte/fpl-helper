@@ -75,6 +75,9 @@ fpl-helper/
 │   ├── lineup.py      # captain en opstelling (fase 4)
 │   ├── league.py      # mini-league en rivalen (fase 5)
 │   ├── cards.py       # kans op een schorsing door gele kaarten
+│   ├── explain.py     # de getallen achter de xP van een speler
+│   ├── player_view.py # venster met de uitleg van de xP per speler
+│   ├── pitch.py       # je team op een veld, klikbaar per speler
 │   └── backtest.py    # model testen op vorige seizoenen (fase 2)
 ├── app_pages/         # Streamlit-pagina's
 ├── tests/
@@ -116,14 +119,18 @@ De tabel hieronder laat de uitkomst zien. Bij MAE en RMSE is lager beter, bij Sp
 
 | Vooruit | Methode | MAE | RMSE | Spearman | Top 20 |
 |---|---|---|---|---|---|
-| 1 gameweek | Model | 0,965 | 1,944 | 0,749 | 4,57 |
+| 1 gameweek | Model | 0,940 | 1,941 | 0,749 | 4,58 |
 | 1 gameweek | Baseline | 1,056 | 2,043 | 0,690 | 4,21 |
-| 3 gameweeks | Model | 1,046 | 2,048 | 0,684 | 4,37 |
+| 3 gameweeks | Model | 1,019 | 2,038 | 0,684 | 4,33 |
 | 3 gameweeks | Baseline | 1,092 | 2,098 | 0,662 | 3,94 |
 
 Het model scoort op alle vier de maten beter dan de baseline, ook drie gameweeks vooruit. Daarmee is fase 2 af. Gemiddeld klopt het model precies: 1,156 punten voorspeld tegenover 1,156 werkelijk. Wel zit het model bij spelers met een voorspelling boven de vier punten gemiddeld 0,3 tot 0,8 punten te hoog.
 
 **Aanpassing bonus (7 december 2026).** De bonus van een speler hangt af van een paar wedstrijden. Een speler die drie keer bonus kreeg, hield die voorsprong in het model te lang vast. Nu schat het model eerst welke bonus spelers met dezelfde xG en xA per 90 minuten krijgen. De bonus van de speler zelf trekt het daar sterk naartoe, met 1800 minuten in plaats van 360. Dat betekent dat een speler pas na ongeveer twintig wedstrijden voor de helft op zijn eigen bonus wordt beoordeeld. In de test daalde de voorspelde bonus bij de tien procent spelers met de hoogste bonus van 0,56 naar 0,47 per wedstrijd, en echt was het 0,46. De Top 20 ging van 4,48 naar 4,57 punten en drie gameweeks vooruit van 4,31 naar 4,37. MAE, RMSE en Spearman bleven gelijk. Het te hoge model bij voorspellingen boven de vier punten verklaart de bonus maar voor een klein deel: het verschil ging van 0,33 naar 0,31 punt.
+
+**Aanpassing minuten (7 december 2026).** Het model voorspelde de minuten gemiddeld goed, maar bij vaste basisspelers te hoog. Spelers die steeds 90 minuten speelden, speelden in de wedstrijd daarna gemiddeld 83 minuten. Ook een vaste basisspeler mist soms een wedstrijd zonder nieuws, door een kleine blessure, rust of een vroege wissel. Nu vermenigvuldigt het model de minuten uit de laatste wedstrijden met 0,94, de kans op 60 minuten met 0,92 en de kans dat hij speelt met 0,95. Die factoren zijn bepaald op GW5 tot en met GW21 van 2025/26 en gecontroleerd op GW22 tot en met GW38. Bij voorspellingen boven de vier punten klopt het model nu: 4,69 voorspeld tegenover 4,67 echt, waar het eerst 4,66 tegenover 4,35 was. De MAE ging van 0,965 naar 0,940 en de Top 20 van 4,57 naar 4,58. Drie gameweeks vooruit ging de Top 20 iets omlaag, van 4,37 naar 4,33. Over alle spelers voorspelt het model nu iets te laag: 1,08 tegenover 1,16 punt, vooral bij invallers.
+
+**Onderzocht en niet meegenomen (7 december 2026).** Het tijdstip van de aftrap, de speeldag, het weer en de rust tussen twee competitiewedstrijden hebben in de data van 2025/26 geen meetbaar effect op de kansen van een ploeg of de minuten van basisspelers. Op vrijdag vielen wel meer goals, maar de xG was gelijk aan wat het model verwachtte, dus dat was afmaken of geluk in tien wedstrijden. Ook onderzoek naar 36.000 wedstrijden vond bijna geen effect van het weer op het aantal goals.
 
 De spelerstabel en Mijn team hebben nu een kolom met de verwachte punten voor de volgende gameweek en een kolom voor de komende vijf gameweeks. De spelerstabel staat standaard op die laatste kolom gesorteerd. De vervangers bij Mijn team staan daar ook op gesorteerd.
 
@@ -230,6 +237,12 @@ De tabel hieronder laat zien welke keuzes er al gemaakt zijn en door wie.
 | Chips plannen met het huidige team, een chip per gameweek, wildcard apart | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Ook toekomstige transfers meenemen: dat vraagt een planning over het hele seizoen die veel onzekerder is dan het voorstel zelf |
 | "Wacht" bij chips zonder bekende doubles of blanks die pas na acht gameweeks verlopen | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Altijd de hoogste gameweek voorstellen: dat geeft schijnzekerheid bij verschillen van een paar tienden |
 | App online op Streamlit Community Cloud als private app | Pepijn Kotte, op advies van Claude | Claude Code-sessie, 1 december 2026 | Alleen lokaal via wifi: dan moet de laptop aan staan. Een betaalde host: kost geld en meer instellingen voor een app voor eigen gebruik |
+| Minuten van basisspelers corrigeren met vaste factoren (0,94, 0,92 en 0,95) | Pepijn Kotte besloot de minuten te verbeteren, op voorstel van Claude. Claude koos de variant op basis van de backtest | Claude Code-sessie, 7 december 2026 | Een rechte lijn die ook invallers omhoog zet: iets betere RMSE, maar een lagere Top 20 en lastiger uit te leggen |
+| Aftrap, speeldag en weer niet in het model | Pepijn Kotte, op advies van Claude | Claude Code-sessie, 7 december 2026 | Wel meenemen: in de data van 2025/26 en in onderzoek geen meetbaar effect, en het weer vraagt een extra koppeling |
+| Odds van bookmakers voorlopig niet gebruiken | Pepijn Kotte | Claude Code-sessie, 7 december 2026 | Odds als bron voor de sterkte van ploegen: waarschijnlijk de beste voorspeller, maar vraagt een account bij een externe dienst |
+| Spelhervattingen alleen tonen, niet in het model | Pepijn Kotte, op advies van Claude | Claude Code-sessie, 7 december 2026 | De penaltynemer extra xG geven: zijn penalty's zitten al in zijn xG, alleen bij een nieuwe nemer loopt het model achter |
+| Uitleg van de xP per speler in een venster met tabbladen per onderdeel, te openen vanuit het veld en de tabellen | Pepijn Kotte vroeg om de uitleg, Claude koos de vorm, nog te bevestigen | Claude Code-sessie, 7 december 2026 | Een aparte pagina per speler: dan verlies je de plek in je team of de tabel |
+| Veldweergave van je team met de shirts van FPL, als eigen Streamlit-component | Pepijn Kotte vroeg om een veld zoals op FPL-sites, Claude koos de techniek, nog te bevestigen | Claude Code-sessie, 7 december 2026 | Knoppen van Streamlit in kolommen: dan lijkt het niet op een veld en werkt het slecht op de telefoon |
 | Kans op een schorsing door gele kaarten tonen als waarschuwing, zonder aftrek in de xP | Pepijn Kotte | Claude Code-sessie, 7 december 2026 | De schorsing als aftrek in de xP verwerken: een bankspeler vangt de meeste punten op, dus de aftrek is klein en dan valt het risico niet op |
 | Bonus schatten uit de xG en xA van een speler, met 1800 minuten naar die schatting | Pepijn Kotte besloot de bonus aan te passen, op voorstel van Claude. Claude koos de variant op basis van de backtest | Claude Code-sessie, 7 december 2026 | Alleen meer minuten naar het positiegemiddelde: werkt bijna even goed, maar dan krijgt een spits met veel kansen te weinig bonus. De bonus helemaal uit xG en xA: in de test iets slechter dan een mengvorm met de eigen bonus |
 
