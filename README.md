@@ -27,6 +27,12 @@ Open daarna http://localhost:8501 in je browser.
 
 Om de app op je telefoon te openen, moeten je laptop en je telefoon op hetzelfde wifi-netwerk zitten. Open dan de "Network URL" die Streamlit bij het starten laat zien.
 
+## Online
+
+De app staat als private app op Streamlit Community Cloud: https://fpl-apper-xpjjnyu3fxb2svj87akbuh.streamlit.app
+
+Na elke push naar `main` werkt Streamlit de app vanzelf bij. Als de app een tijd niet gebruikt is, valt hij in slaap en duurt de eerste start ongeveer een halve minuut.
+
 ## Instellen
 
 Vul je team-ID en het league-ID van je mini-league in `config.toml` in. Daar staat ook waar je ze vindt.

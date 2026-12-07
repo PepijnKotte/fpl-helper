@@ -74,6 +74,7 @@ fpl-helper/
 │   ├── transfers.py   # transferadvies (fase 3)
 │   ├── lineup.py      # captain en opstelling (fase 4)
 │   ├── league.py      # mini-league en rivalen (fase 5)
+│   ├── cards.py       # kans op een schorsing door gele kaarten
 │   └── backtest.py    # model testen op vorige seizoenen (fase 2)
 ├── app_pages/         # Streamlit-pagina's
 ├── tests/
@@ -115,12 +116,14 @@ De tabel hieronder laat de uitkomst zien. Bij MAE en RMSE is lager beter, bij Sp
 
 | Vooruit | Methode | MAE | RMSE | Spearman | Top 20 |
 |---|---|---|---|---|---|
-| 1 gameweek | Model | 0,965 | 1,945 | 0,749 | 4,48 |
+| 1 gameweek | Model | 0,965 | 1,944 | 0,749 | 4,57 |
 | 1 gameweek | Baseline | 1,056 | 2,043 | 0,690 | 4,21 |
-| 3 gameweeks | Model | 1,046 | 2,048 | 0,684 | 4,31 |
+| 3 gameweeks | Model | 1,046 | 2,048 | 0,684 | 4,37 |
 | 3 gameweeks | Baseline | 1,092 | 2,098 | 0,662 | 3,94 |
 
 Het model scoort op alle vier de maten beter dan de baseline, ook drie gameweeks vooruit. Daarmee is fase 2 af. Gemiddeld klopt het model precies: 1,156 punten voorspeld tegenover 1,156 werkelijk. Wel zit het model bij spelers met een voorspelling boven de vier punten gemiddeld 0,3 tot 0,8 punten te hoog.
+
+**Aanpassing bonus (7 december 2026).** De bonus van een speler hangt af van een paar wedstrijden. Een speler die drie keer bonus kreeg, hield die voorsprong in het model te lang vast. Nu schat het model eerst welke bonus spelers met dezelfde xG en xA per 90 minuten krijgen. De bonus van de speler zelf trekt het daar sterk naartoe, met 1800 minuten in plaats van 360. Dat betekent dat een speler pas na ongeveer twintig wedstrijden voor de helft op zijn eigen bonus wordt beoordeeld. In de test daalde de voorspelde bonus bij de tien procent spelers met de hoogste bonus van 0,56 naar 0,47 per wedstrijd, en echt was het 0,46. De Top 20 ging van 4,48 naar 4,57 punten en drie gameweeks vooruit van 4,31 naar 4,37. MAE, RMSE en Spearman bleven gelijk. Het te hoge model bij voorspellingen boven de vier punten verklaart de bonus maar voor een klein deel: het verschil ging van 0,33 naar 0,31 punt.
 
 De spelerstabel en Mijn team hebben nu een kolom met de verwachte punten voor de volgende gameweek en een kolom voor de komende vijf gameweeks. De spelerstabel staat standaard op die laatste kolom gesorteerd. De vervangers bij Mijn team staan daar ook op gesorteerd.
 
@@ -226,12 +229,15 @@ De tabel hieronder laat zien welke keuzes er al gemaakt zijn en door wie.
 | Rivalen houden het team van de laatste deadline | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Transfers van rivalen voorspellen: dat is giswerk, en na de deadline is hun team zichtbaar |
 | Chips plannen met het huidige team, een chip per gameweek, wildcard apart | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Ook toekomstige transfers meenemen: dat vraagt een planning over het hele seizoen die veel onzekerder is dan het voorstel zelf |
 | "Wacht" bij chips zonder bekende doubles of blanks die pas na acht gameweeks verlopen | Claude, nog te bevestigen door Pepijn Kotte | Claude Code-sessie, 1 december 2026 | Altijd de hoogste gameweek voorstellen: dat geeft schijnzekerheid bij verschillen van een paar tienden |
+| App online op Streamlit Community Cloud als private app | Pepijn Kotte, op advies van Claude | Claude Code-sessie, 1 december 2026 | Alleen lokaal via wifi: dan moet de laptop aan staan. Een betaalde host: kost geld en meer instellingen voor een app voor eigen gebruik |
+| Kans op een schorsing door gele kaarten tonen als waarschuwing, zonder aftrek in de xP | Pepijn Kotte | Claude Code-sessie, 7 december 2026 | De schorsing als aftrek in de xP verwerken: een bankspeler vangt de meeste punten op, dus de aftrek is klein en dan valt het risico niet op |
+| Bonus schatten uit de xG en xA van een speler, met 1800 minuten naar die schatting | Pepijn Kotte besloot de bonus aan te passen, op voorstel van Claude. Claude koos de variant op basis van de backtest | Claude Code-sessie, 7 december 2026 | Alleen meer minuten naar het positiegemiddelde: werkt bijna even goed, maar dan krijgt een spits met veel kansen te weinig bonus. De bonus helemaal uit xG en xA: in de test iets slechter dan een mengvorm met de eigen bonus |
 
 ## 6. Open punten
 
-- Pepijn zoekt zijn team-ID en het league-ID van zijn mini-league op.
 - Het model zit bij spelers met een hoge voorspelling iets te hoog. Als dat bij het transferadvies in fase 3 tot verkeerde keuzes leidt, passen we de voorspelling aan voor die spelers.
 - In de test scoort de xP van FPL zelf veel lager dan het model. Het is niet zeker dat de xP-kolom in de data van vaastav de voorspelling van voor de deadline is. Die vergelijking telt daarom niet mee als bewijs.
 - De kans op 10 punten of meer is bij de meeste spelers te laag. Als dat de captainkeuze in de mini-league (fase 5) beïnvloedt, maken we de verdeling van goals breder.
 - Alle zes de fases zijn af. Pepijn bevestigt of wijzigt de keuzes die nog als "nog te bevestigen" in de tabel staan.
-- Na fase 4 kiezen we waar de tool online komt, zodat Pepijn hem op zijn telefoon kan openen zonder dat zijn laptop aan staat. Streamlit Community Cloud is gratis en een eerste optie.
+- De waarschuwing voor gele kaarten kent alleen de regel van vijf gele kaarten in de eerste 19 wedstrijden van een club. De regel voor tien gele kaarten is nog niet gecontroleerd in het handboek van de Premier League. Als die bekend is, komt hij in `BAN_RULES` in `fpl/cards.py`.
+- De app staat online op https://fpl-apper-xpjjnyu3fxb2svj87akbuh.streamlit.app als private app. Na elke push naar main werkt Streamlit hem bij. Als FPL de servers van Streamlit gaat blokkeren, zoeken we een andere host.
