@@ -1,0 +1,32 @@
+fpl/players.py
+  s_2c2d2091abfb33::t_a36fb00d1e43b7 57
+app_pages/deze_gameweek.py
+  s_2c2d2091abfb33::t_a36fb00d1e43b7 120-121,129-130
+fpl/ui.py
+  s_2c2d2091abfb33::t_a36fb00d1e43b7 15,110,112-113,117-118,246-251,257-264
+  s_2c2d2091abfb33::t_b915afc4f3f2ff 265-266
+fpl/cards.py
+  s_2c2d2091abfb33::t_e9d08377277423 1-66
+app_pages/spelers.py
+  s_2c2d2091abfb33::t_a36fb00d1e43b7 51
+app_pages/mijn_team.py
+  s_2c2d2091abfb33::t_a36fb00d1e43b7 53,55-57
+tests/test_cards.py
+  s_2c2d2091abfb33::t_13e1a8dd121ba6 1-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e25e5bf43dfa80ef77e5b3dc20c4cadac34a76f1",
+  "prompts": {},
+  "sessions": {
+    "s_2c2d2091abfb33": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b4fe074-0124-4a14-85a8-62305c4bf51c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Pepijn Kotte <pepijn.kotte@outlook.com>"
+    }
+  }
+}
