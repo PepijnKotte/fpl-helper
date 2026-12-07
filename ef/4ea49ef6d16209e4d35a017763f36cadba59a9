@@ -1,0 +1,45 @@
+app_pages/spelers.py
+  s_2c2d2091abfb33::t_627811a28bb837 45,47,49,53
+  s_2c2d2091abfb33::t_aea7aa97829d25 7
+tests/test_explain.py
+  s_2c2d2091abfb33::t_39ab94f0d5784c 1-51
+fpl/ui.py
+  s_2c2d2091abfb33::t_c93bf719a6b377 263
+  s_2c2d2091abfb33::t_47b2d90bc537d6 17,102-107,111-116
+fpl/players.py
+  s_2c2d2091abfb33::t_030b8e5331e0b0 23-35,71-72
+app_pages/deze_gameweek.py
+  s_2c2d2091abfb33::t_627811a28bb837 114-126
+  s_2c2d2091abfb33::t_bd7529d7495b9d 13-14
+fpl/player_view.py
+  s_2c2d2091abfb33::t_059b5e764734bc 57-60,95-100
+  s_2c2d2091abfb33::t_d40e69ed026d4e 12-13,86,88,111-113,138-139,147,230-231,248,254-255,279
+  s_2c2d2091abfb33::t_627811a28bb837 387-398
+  s_2c2d2091abfb33::t_31351f888cf8f3 162
+  s_2c2d2091abfb33::t_68f24e69979fad 1-11,14-56,61-85,87,89-94,101-110,114-137,140-146,148-161,163-229,232-247,249-253,256-278,280-386
+app_pages/mijn_team.py
+  s_2c2d2091abfb33::t_627811a28bb837 6-7,60-83
+fpl/explain.py
+  s_2c2d2091abfb33::t_47b2d90bc537d6 12
+  s_2c2d2091abfb33::t_95fdedfd4f6792 1-11,13-48,50-145,147-150
+  s_2c2d2091abfb33::t_31351f888cf8f3 49,146
+fpl/pitch.py
+  s_2c2d2091abfb33::t_66f784e3ff27d3 94
+  s_2c2d2091abfb33::t_27d918957e4f45 1-93,95-131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ef4ea49ef6d16209e4d35a017763f36cadba59a9",
+  "prompts": {},
+  "sessions": {
+    "s_2c2d2091abfb33": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b4fe074-0124-4a14-85a8-62305c4bf51c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Pepijn Kotte <pepijn.kotte@outlook.com>"
+    }
+  }
+}
